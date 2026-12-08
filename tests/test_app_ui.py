@@ -247,3 +247,20 @@ def test_apply_preferences_keeps_jobs_with_unknown_type_or_place():
     ]
     assert {j["id"] for j in app.apply_preferences(jobs, "Any type", "Anywhere")} == {"1", "2", "3"}
     assert {j["id"] for j in app.apply_preferences(jobs, "Full-time", "Anywhere")} == {"1", "3"}
+
+
+def test_demo_link_opens_the_dashboard():
+    at = _fresh_app()
+    at.query_params["demo"] = "embedded"
+    at.run()
+    assert not at.exception, at.exception
+    md = _all_markdown(at)
+    assert "Your Shortlist" in md and "Your plan this week" in md
+
+
+def test_unknown_demo_value_is_ignored():
+    at = _fresh_app()
+    at.query_params["demo"] = "astronaut"
+    at.run()
+    assert not at.exception, at.exception
+    assert "Your Shortlist" not in _all_markdown(at)

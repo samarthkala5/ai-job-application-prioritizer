@@ -1683,6 +1683,28 @@ def render_tracker() -> None:
                 "page if you want to keep it.</p>", unsafe_allow_html=True)
 
 
+def _demo_from_url(feed: dict) -> None:
+    """Open the dashboard straight from a link, for demos.
+
+    ?demo=ml, ?demo=embedded, ?demo=data, ?demo=frontend or ?demo=software
+    loads that sample resume, keeps the suggested lanes and runs the ranking,
+    so the page lands on step 4. It runs once per session, so the student can
+    still go back and change things.
+    """
+    want = str(st.query_params.get("demo") or "").strip().lower()
+    if not want or st.session_state.get("demo_done") == want:
+        return
+    name = next((n for n in SAMPLE_RESUMES if n.lower().startswith(want)), None)
+    if name is None:
+        return
+    st.session_state["demo_done"] = want
+    st.session_state["sample_choice"] = name
+    _use_sample()
+    start_wizard(feed)
+    if st.session_state.get("step") == 1:
+        run_ranking(feed, _plan(feed))
+
+
 def main() -> None:
     st.set_page_config(
         page_title="Job Prioritizer | Rank remote jobs against your resume",
@@ -1705,6 +1727,7 @@ def main() -> None:
         feed = {"jobs": [], "source": "empty", "fetched_at": "", "per_source": {},
                 "warning": "The job feed could not be loaded. Try again in a few minutes."}
 
+    _demo_from_url(feed)
     st.markdown(nav_html(), unsafe_allow_html=True)
     render_hero(feed)
     render_wizard(feed)
