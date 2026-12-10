@@ -98,6 +98,8 @@ python scripts/prioritize.py --resume resume.txt --offline    # snapshot, no net
 
 The JSON has the tier, the score and its four parts, matched and missing skills (each with a learning link), effort vs. chance, and the best skill to learn next. Progress messages go to stderr, so stdout stays clean JSON.
 
+**Agent skill package:** `agensi/job-application-prioritizer/` holds a self-contained version for AI agents: a `SKILL.md` plus three scripts that need none of the code above. `fetch_jobs.py` downloads listings and reads no local files, `screen_jobs.py` reads the resume and filters, and `rank_jobs.py` scores and tiers with the local model. Neither of the last two makes a network call. Their output matches `scripts/prioritize.py` exactly; `tests/test_agensi_package.py` checks that.
+
 **Docker:**
 
 ```bash
@@ -133,6 +135,8 @@ backend/parsers/     PDF and DOCX text extraction
 backend/matching/    SBERT embeddings, cosine similarity, skill ontology matching
 jobfeed/             job-board adapters, dedupe, categories, screening, funnel and tiers
 frontend/            Streamlit app: app.py entry point + ui_* modules, style.css
+scripts/             prioritize.py command-line ranker
+agensi/              standalone agent skill (SKILL.md + 3 scripts)
 experiments/         evaluation scripts and results
 tests/               pytest suite (no network: the feed is patched to the snapshot)
 docs/                architecture guide, evaluation protocol, screenshots
