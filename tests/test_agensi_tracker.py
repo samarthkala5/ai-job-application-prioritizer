@@ -12,7 +12,10 @@ from pathlib import Path
 import pytest
 
 SCRIPTS = (
-    Path(__file__).resolve().parent.parent / "agensi" / "job-application-prioritizer" / "scripts"
+    Path(__file__).resolve().parent.parent
+    / "agensi"
+    / "job-application-prioritizer-pro"
+    / "scripts"
 )
 
 

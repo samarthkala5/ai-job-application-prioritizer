@@ -15,7 +15,8 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-PKG = REPO_ROOT / "agensi" / "job-application-prioritizer"
+PKG = REPO_ROOT / "agensi" / "job-application-prioritizer-pro"
+LITE = REPO_ROOT / "agensi" / "job-application-prioritizer"
 SCRIPTS = PKG / "scripts"
 NETWORK_MODULES = {"urllib", "http", "socket", "requests", "httpx", "aiohttp", "ftplib"}
 LOCAL_SCRIPTS = ("screen_jobs.py", "rank_jobs.py", "track_jobs.py", "tailor_brief.py")
@@ -87,7 +88,7 @@ def test_skill_frontmatter() -> None:
     text = (PKG / "SKILL.md").read_text(encoding="utf-8")
     head = text.split("---")[1]
     fields = dict(line.split(": ", 1) for line in head.strip().splitlines())
-    assert fields["name"] == "job-application-prioritizer"
+    assert fields["name"] == "job-application-prioritizer-pro"
     assert re.fullmatch(r"\d+\.\d+\.\d+", fields["version"])
     assert len(fields["description"]) <= 1024 and "http" not in fields["description"]
 
@@ -163,3 +164,21 @@ def test_ranking_matches_the_app_exactly() -> None:
         assert got[key] == expected[key]
     assert got["stats"]["passed_screening"] == expected["stats"]["passed_screening"]
     assert got["stats"]["tier_counts"] == expected["stats"]["tier_counts"]
+
+
+def _frontmatter(path: Path) -> dict[str, str]:
+    head = path.read_text(encoding="utf-8").split("---")[1]
+    return dict(line.split(": ", 1) for line in head.strip().splitlines())
+
+
+def test_lite_package_is_the_ranking_subset_of_pro() -> None:
+    lite_scripts = sorted(p.name for p in (LITE / "scripts").glob("*.py"))
+    assert lite_scripts == ["fetch_jobs.py", "rank_jobs.py", "screen_jobs.py"]
+    for name in lite_scripts:
+        assert (LITE / "scripts" / name).read_bytes() == (SCRIPTS / name).read_bytes(), name
+    lite = _frontmatter(LITE / "SKILL.md")
+    assert lite["name"] == "job-application-prioritizer"
+    assert re.fullmatch(r"\d+\.\d+\.\d+", lite["version"])
+    text = (LITE / "SKILL.md").read_text(encoding="utf-8").lower()
+    assert "track_jobs" not in text and "tailor_brief" not in text
+    assert "github.com" not in text and "streamlit" not in text
