@@ -1,5 +1,6 @@
 # AI Job Application Prioritizer
 
+[![Live demo](https://img.shields.io/badge/live%20demo-job--application--prioritizer.streamlit.app-145A41?logo=streamlit&logoColor=white)](https://job-application-prioritizer.streamlit.app)
 [![CI](https://github.com/samarthkala5/ai-job-application-prioritizer/actions/workflows/ci.yml/badge.svg)](https://github.com/samarthkala5/ai-job-application-prioritizer/actions/workflows/ci.yml)
 ![Python 3.11](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
@@ -9,7 +10,9 @@
 
 **Upload your resume once. Get today's remote jobs ranked into three tiers: apply now, learn one skill first, or leave for later.**
 
-It runs on your own machine. There's no account, no API key, and no LLM call anywhere in the ranking. The same resume and the same job feed always give the same ranking, and every rank shows its reasons: skills you have, skills you're missing, and the four numbers behind the score.
+**Try it now: [job-application-prioritizer.streamlit.app](https://job-application-prioritizer.streamlit.app)** (no sign-up). Or jump straight to a ranked example: [ML engineer](https://job-application-prioritizer.streamlit.app/?demo=ml) · [data analyst](https://job-application-prioritizer.streamlit.app/?demo=data) · [embedded](https://job-application-prioritizer.streamlit.app/?demo=embedded).
+
+You can also run it on your own machine. There's no account, no API key, and no LLM call anywhere in the ranking. The same resume and the same job feed always give the same ranking, and every rank shows its reasons: skills you have, skills you're missing, and the four numbers behind the score.
 
 Built as a B.Tech project at SVNIT Surat (Department of Electronics and Communication Engineering).
 
@@ -75,15 +78,11 @@ git clone https://github.com/samarthkala5/ai-job-application-prioritizer.git
 cd ai-job-application-prioritizer
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-
-# Optional: CPU-only PyTorch is a much smaller download than the default build
-pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
-
-pip install -r requirements.txt
+pip install -r requirements.txt    # pulls CPU-only PyTorch, no CUDA download
 streamlit run frontend/app.py
 ```
 
-Open http://localhost:8501. The first ranking downloads the SBERT model once (about 90 MB) and takes around 20 seconds. After that, ranking runs offline.
+Open http://localhost:8501. The first ranking downloads the SBERT model once (about 90 MB) and takes around 20 seconds. After that the model is cached on your machine.
 
 **Offline mode:** `PRIORITIZER_FEED=snapshot streamlit run frontend/app.py` ranks against the saved snapshot in `data/live/` and makes no network calls.
 
@@ -139,6 +138,12 @@ tests/               pytest suite (no network: the feed is patched to the snapsh
 docs/                architecture guide, evaluation protocol, screenshots
 ```
 
+## Deployment
+
+The live demo runs on Streamlit Community Cloud, straight from this repository's `main` branch, with `frontend/app.py` as the entry point. Every push to `main` redeploys it. `requirements.txt` pulls CPU-only PyTorch, which keeps the install small enough for the free tier.
+
+To deploy your own copy: fork the repo, open [share.streamlit.io](https://share.streamlit.io), choose **Create app**, pick the fork, branch `main` and main file `frontend/app.py`, then press **Deploy**. Python 3.11 or newer.
+
 ## Development
 
 ```bash
@@ -151,7 +156,10 @@ GitHub Actions runs lint, the full test suite and a Docker build on every push.
 
 ## Privacy
 
-Your resume is read in memory for your session. It is never written to disk, logged or sent anywhere. The only network calls are the public job-board APIs and the one-time model download from Hugging Face. History and tracker data live in your browser session until you export them.
+Your resume is read in memory for your session. The app never writes it to disk or logs it. History and tracker data live in your session until you export them.
+
+- **Run locally:** the resume never leaves your machine. The only network calls are the public job-board APIs and the one-time model download from Hugging Face.
+- **Live demo:** the resume is uploaded to the Streamlit Community Cloud server that runs the app, processed in memory for your session, and not stored by the app. For a sensitive resume, run it locally.
 
 ## Limitations
 
