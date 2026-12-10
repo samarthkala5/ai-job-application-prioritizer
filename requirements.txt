@@ -1,6 +1,7 @@
 # Runtime dependencies, pinned to the versions the test suite passes on.
-# Install CPU-only PyTorch first for a much smaller download:
-#   pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+# The extra index serves CPU-only PyTorch: on Linux (Streamlit Community
+# Cloud, Docker, CI) this avoids the multi-GB CUDA build.
+--extra-index-url https://download.pytorch.org/whl/cpu
 numpy==2.4.6
 pandas==3.1.2
 PyMuPDF==2.2
