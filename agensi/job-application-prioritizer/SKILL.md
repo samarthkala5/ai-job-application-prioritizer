@@ -39,7 +39,7 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-On Windows use `.venv\Scripts\pip` and `.venv\Scripts\python`. Python 3.10 or newer is required; check with `python3 --version`. If the `v1.0.0` tag is missing, clone without `--branch`.
+On Windows use `.venv\Scripts\pip` and `.venv\Scripts\python`. Python 3.11 or newer is required; check with `python3 --version`. If the `v1.0.0` tag is missing, clone without `--branch`.
 
 ## Step 3: Rank
 

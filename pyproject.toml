@@ -3,11 +3,11 @@ name = "ai-job-application-prioritizer"
 version = "1.0.0"
 description = "Local, deterministic resume-to-job ranking: TF-IDF, SBERT and skill coverage fused into three action tiers."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 [tool.ruff]
 line-length = 100
-target-version = "py310"
+target-version = "py311"
 extend-exclude = ["notebooks", ".venv"]
 
 [tool.ruff.lint]

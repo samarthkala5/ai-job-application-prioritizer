@@ -12,7 +12,7 @@ from __future__ import annotations
 import html as html_lib
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -85,7 +85,7 @@ class JobicyAdapter:
 
     def fetch(self, max_items: int) -> list[JobPosting]:
         """Fetch up to max_items jobs. Never raises; returns [] on failure."""
-        fetched_at = datetime.now(timezone.utc).isoformat()
+        fetched_at = datetime.now(UTC).isoformat()
         count = max(1, min(int(max_items or 0) or 1, self._MAX_COUNT))
         try:
             req = Request(f"{self._ENDPOINT}?count={count}", headers={"User-Agent": "JobFeed/1.0"})

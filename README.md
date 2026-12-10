@@ -13,7 +13,7 @@ It runs on your own machine. There's no account, no API key, and no LLM call any
 
 Built as a B.Tech project at SVNIT Surat (Department of Electronics and Communication Engineering).
 
-![The shortlist with the "Why this job?" panel open](docs/screenshots/ui_why_panel.png)
+![The dashboard: ranked jobs, tier split, skills with the biggest payoff and a plan for the week](docs/screenshots/ui_dashboard.png)
 
 ---
 
@@ -26,6 +26,10 @@ Built as a B.Tech project at SVNIT Surat (Department of Electronics and Communic
 - **Turns gaps into actions**: every missing skill links to a search for a fast way to learn it, and the dashboard names the one skill that moves the most jobs up a tier.
 - **Keeps a session history** of your last three analyses (top three jobs each), so you can reopen one without uploading again.
 - **Tracks applications** with statuses, follow-up dates and notes, plus CSV export and import.
+
+| Every rank explains itself | Reopen past results without uploading again |
+|---|---|
+| ![Matched and missing skills, effort vs. chance and the score breakdown for one job](docs/screenshots/ui_why_panel.png) | ![Recent analyses: the top three jobs from each earlier run](docs/screenshots/ui_history.png) |
 
 ## How it works
 
@@ -64,7 +68,7 @@ More detail, with a function-by-function lookup table: [`docs/ARCHITECTURE.md`](
 
 ## Installation
 
-Python 3.10 or newer. The test suite and CI run on 3.11.
+Python 3.11 or newer (the pinned numpy, pandas, PyTorch and Streamlit need it). CI runs on 3.11.
 
 ```bash
 git clone https://github.com/samarthkala5/ai-job-application-prioritizer.git

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from jobfeed.dedupe import _make_exact_key, _normalize_text, deduplicate_jobs
 from jobfeed.schema import JobPosting
@@ -18,7 +18,7 @@ def _make_job(
     attribution_text: str = "",
 ) -> JobPosting:
     """Create a minimal JobPosting for testing."""
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     return JobPosting(
         id=id,
         source=source,

@@ -6,7 +6,7 @@ import io
 import json
 import os
 from dataclasses import asdict, fields, is_dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -60,7 +60,7 @@ def _human_date(iso_value: str) -> str:
     # Same local clock as feed_status_line, so the warning and the status
     # line never show two different dates for one snapshot.
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
     dt = dt.astimezone()
     return f"{dt.day} {dt.strftime('%b %Y, %H:%M')}"
 
@@ -128,7 +128,7 @@ def feed_stats(feed: dict) -> dict:
     try:
         dt = datetime.fromisoformat(str(feed.get("fetched_at")).replace("Z", "+00:00"))
         if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
+            dt = dt.replace(tzinfo=UTC)
         local = dt.astimezone()
         if local.date() == datetime.now().astimezone().date():
             when, when_label = local.strftime("%H:%M"), "updated today"

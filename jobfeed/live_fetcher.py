@@ -28,7 +28,7 @@ import time
 from collections import Counter
 from concurrent.futures import Future, ThreadPoolExecutor, wait
 from dataclasses import asdict, dataclass, field, fields
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -76,7 +76,7 @@ class LiveFeed:
 
 def _now_iso() -> str:
     """Return the current UTC time as an ISO 8601 string."""
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _display_name(name: str) -> str:
@@ -98,8 +98,8 @@ def _human_date(iso_value: str) -> str:
     except (ValueError, AttributeError):
         return iso_value or "an unknown date"
     if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    dt = dt.astimezone(timezone.utc)
+        dt = dt.replace(tzinfo=UTC)
+    dt = dt.astimezone(UTC)
     return f"{dt.day} {dt:%b %Y, %H:%M} UTC"
 
 
@@ -211,13 +211,13 @@ def _newest_fetched_at(jobs: list[JobPosting], snapshot: Path) -> str:
         except ValueError:
             continue
         if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
+            dt = dt.replace(tzinfo=UTC)
         parsed.append((dt, job.fetched_at))
     if parsed:
         return max(parsed, key=lambda pair: pair[0])[1]
     try:
         mtime = snapshot.stat().st_mtime
-        return datetime.fromtimestamp(mtime, tz=timezone.utc).isoformat()
+        return datetime.fromtimestamp(mtime, tz=UTC).isoformat()
     except OSError:
         return ""
 
