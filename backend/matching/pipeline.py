@@ -7,9 +7,8 @@ JobAnalysis objects for a resume against multiple job descriptions.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List
 
-from .embeddings import embed_text, embed_long_text
+from .embeddings import embed_long_text, embed_text
 from .similarity import compute_cosine_similarity
 from .skill_extractor import get_default_extractor
 from .skill_matcher import match_skills
@@ -17,6 +16,7 @@ from .skill_matcher import match_skills
 
 class EmptyDocumentError(ValueError):
     """Raised when a required document (resume or job description) is blank."""
+
     pass
 
 
@@ -40,18 +40,18 @@ class JobAnalysis:
     job_id: str
     title: str
     semantic_score: float
-    matched_skills: List[str]
-    missing_skills: List[str]
+    matched_skills: list[str]
+    missing_skills: list[str]
     coverage: float | None
     n_required: int
 
 
 def analyze(
     resume_text: str,
-    jobs: List[dict],
+    jobs: list[dict],
     *,
     chunked: bool = True,
-) -> List[JobAnalysis]:
+) -> list[JobAnalysis]:
     """Analyze a resume against multiple job descriptions.
 
     Args:
@@ -86,7 +86,7 @@ def analyze(
     resume_vec = embed_fn(resume_text)
 
     # Embed each job and compute semantic scores
-    results: List[tuple[float, int, dict, List[float]]] = []
+    results: list[tuple[float, int, dict, list[float]]] = []
     for idx, job in enumerate(jobs):
         job_vec = embed_fn(job["description"])
         semantic_score = compute_cosine_similarity(resume_vec, job_vec)
@@ -100,8 +100,8 @@ def analyze(
     resume_skills = extractor.extract(resume_text)
 
     # Build JobAnalysis for each job
-    analyses: List[JobAnalysis] = []
-    for rank, (semantic_score, idx, job, job_vec) in enumerate(results, start=1):
+    analyses: list[JobAnalysis] = []
+    for rank, (semantic_score, _idx, job, _job_vec) in enumerate(results, start=1):
         # Extract skills from job description
         job_skills = extractor.extract(job["description"])
 
@@ -124,7 +124,7 @@ def analyze(
     return analyses
 
 
-def split_job_blocks(raw: str) -> List[dict]:
+def split_job_blocks(raw: str) -> list[dict]:
     """Split a raw text block into job dictionaries.
 
     Split on lines that are exactly "---" (after strip). Skip blank blocks.
@@ -141,8 +141,8 @@ def split_job_blocks(raw: str) -> List[dict]:
         List of job dictionaries with keys "id", "title", "description".
     """
     blocks = raw.strip().split("\n")
-    jobs: List[dict] = []
-    current_block: List[str] = []
+    jobs: list[dict] = []
+    current_block: list[str] = []
     block_num = 0
 
     for line in blocks:

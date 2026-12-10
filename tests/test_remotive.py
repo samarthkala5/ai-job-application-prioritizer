@@ -4,18 +4,17 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
-from jobfeed.sources.remotive import RemotiveAdapter
 from jobfeed.schema import JobPosting
-
+from jobfeed.sources.remotive import RemotiveAdapter
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "remotive.json"
 
 
 def load_fixture() -> dict:
     """Load the Remotive fixture data."""
-    with open(FIXTURE_PATH, "r", encoding="utf-8") as f:
+    with open(FIXTURE_PATH, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -95,6 +94,7 @@ def test_remotive_adapter_returns_empty_on_network_error() -> None:
 
     with patch("jobfeed.sources.remotive.urlopen") as mock_urlopen:
         from urllib.error import URLError
+
         mock_urlopen.side_effect = URLError("Connection failed")
 
         results = adapter.fetch(max_items=10)
@@ -132,14 +132,19 @@ def test_remotive_strip_html() -> None:
     assert adapter._strip_html(None) == ""
     assert adapter._strip_html("<div><span>Nested</span></div>") == "Nested"
 
+
 def test_remotive_role_title_company_is_cleaned() -> None:
     """Remotive uses the same company-name guard as Arbeitnow."""
     item = {
-        "id": 7, "title": "Backend Engineer", "company_name": "Senior Backend Engineer",
+        "id": 7,
+        "title": "Backend Engineer",
+        "company_name": "Senior Backend Engineer",
         "candidate_required_location": "Worldwide",
         "description": "<p>About Us Acme Robotics is hiring.</p>",
-        "url": "https://remotive.com/x", "publication_date": "2026-12-08",
-        "job_type": "full_time", "salary": "",
+        "url": "https://remotive.com/x",
+        "publication_date": "2026-12-08",
+        "job_type": "full_time",
+        "salary": "",
     }
     job = RemotiveAdapter()._parse_job(item, "2026-12-08T00:00:00+00:00")
     assert job.company == "Acme Robotics"

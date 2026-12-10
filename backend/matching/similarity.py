@@ -9,16 +9,16 @@ measure semantic similarity between text content only.
 
 from __future__ import annotations
 
-from typing import List, Dict, Any, Optional
+from typing import Any
 
 import numpy as np
 
-from .embeddings import embed_text, embed_texts, get_sentence_embedding_dimension
+from .embeddings import embed_text, embed_texts
 
 
 def compute_cosine_similarity(
-    embedding1: List[float],
-    embedding2: List[float],
+    embedding1: list[float],
+    embedding2: list[float],
 ) -> float:
     """Compute cosine similarity between two embedding vectors.
 
@@ -41,9 +41,7 @@ def compute_cosine_similarity(
     dim2 = len(embedding2)
 
     if dim1 != dim2:
-        raise ValueError(
-            f"Embedding dimension mismatch: expected {dim1}, got {dim2}"
-        )
+        raise ValueError(f"Embedding dimension mismatch: expected {dim1}, got {dim2}")
 
     # Convert to numpy arrays
     v1 = np.array(embedding1, dtype=np.float64)
@@ -65,9 +63,9 @@ def compute_cosine_similarity(
 
 def rank_jobs(
     resume_text: str,
-    job_texts: List[str],
+    job_texts: list[str],
     resume_title: str = "Resume",
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """Rank job descriptions by semantic similarity to a resume.
 
     Creates embeddings for the resume and all job texts, then computes
@@ -86,7 +84,9 @@ def rank_jobs(
             - jd_text: The original job description text (for reference)
 
     Example:
-        >>> jobs = rank_jobs("Python developer with 3 years experience", ["ML engineer", "Data analyst"])
+        >>> jobs = rank_jobs(
+        ...     "Python developer with 3 years experience", ["ML engineer", "Data analyst"]
+        ... )
         >>> jobs[0]["rank"]
         1
         >>> jobs[0]["semantic_match_score"]
@@ -104,10 +104,9 @@ def rank_jobs(
     job_embeddings = embed_texts(job_texts)
 
     # Step 2: Compute similarities
-    num_jobs = len(job_texts)
     results: list[tuple[float, int, str]] = []  # (score, index, jd_text)
 
-    for idx, (job_text, job_emb) in enumerate(zip(job_texts, job_embeddings)):
+    for idx, (job_text, job_emb) in enumerate(zip(job_texts, job_embeddings, strict=True)):
         score = compute_cosine_similarity(resume_embedding, job_emb)
         results.append((score, idx, job_text))
 
@@ -115,7 +114,7 @@ def rank_jobs(
     results.sort(key=lambda x: x[0], reverse=True)
 
     # Step 4: Build ranked output
-    ranked_jobs: list[Dict[str, Any]] = []
+    ranked_jobs: list[dict[str, Any]] = []
     for rank, (score, idx, jd_text) in enumerate(results, start=1):
         # Derive a short job title from the first line or first 30 chars
         first_line = jd_text.split("\n")[0].strip()

@@ -25,17 +25,28 @@ from jobfeed.skills_meta import VERDICT_ORDER
 
 def _job(id: str, title: str, company: str, desc: str) -> JobPosting:
     return JobPosting(
-        id=id, source="test", title=title, company=company,
-        location_text="Remote", remote=True, country_hint="US",
-        description_text=desc, description_is_truncated=False,
-        url="https://test.com", apply_url="https://test.com",
-        posted_at="2026-12-07", fetched_at="2026-12-07",
-        employment_type="Full-time", salary="", content_hash="",
+        id=id,
+        source="test",
+        title=title,
+        company=company,
+        location_text="Remote",
+        remote=True,
+        country_hint="US",
+        description_text=desc,
+        description_is_truncated=False,
+        url="https://test.com",
+        apply_url="https://test.com",
+        posted_at="2026-12-07",
+        fetched_at="2026-12-07",
+        employment_type="Full-time",
+        salary="",
+        content_hash="",
         attribution_text="Test",
     )
 
 
 # --- classify_tier -----------------------------------------------------------
+
 
 @pytest.mark.parametrize(
     "overlap,exp,tier",
@@ -43,13 +54,13 @@ def _job(id: str, title: str, company: str, desc: str) -> JobPosting:
         (0.75, 1.0, 1),
         (1.0, 1.0, 1),
         (0.71, 1.0, 1),
-        (0.70, 1.0, 2),   # exactly 0.70 is not > 0.70
-        (0.40, 1.0, 2),   # exactly 0.40 is not < 0.40
+        (0.70, 1.0, 2),  # exactly 0.70 is not > 0.70
+        (0.40, 1.0, 2),  # exactly 0.40 is not < 0.40
         (0.39, 1.0, 3),
         (0.55, 1.0, 2),
-        (0.90, 0.5, 2),   # strong skills, experience a year short
-        (0.90, 0.0, 2),   # strong skills, experience far short
-        (0.30, 0.5, 3),   # precedence: skills decide Tier 3 first
+        (0.90, 0.5, 2),  # strong skills, experience a year short
+        (0.90, 0.0, 2),  # strong skills, experience far short
+        (0.30, 0.5, 3),  # precedence: skills decide Tier 3 first
         (0.30, 1.0, 3),
         (0.0, 1.0, 3),
     ],
@@ -60,6 +71,7 @@ def test_classify_tier(overlap, exp, tier):
 
 # --- Tier 1 confidence guard (n_required) ------------------------------------
 
+
 def test_min_skills_for_tier1_is_three():
     assert MIN_SKILLS_FOR_TIER1 == 3
 
@@ -67,13 +79,13 @@ def test_min_skills_for_tier1_is_three():
 @pytest.mark.parametrize(
     "overlap,exp,n_required,tier",
     [
-        (1.0, 1.0, 1, 2),     # "Remote Office Assistant": only Excel recognised
-        (1.0, 1.0, 2, 2),     # two skills, both matched: still not trusted
-        (1.0, 1.0, 3, 1),     # three skills is enough evidence
+        (1.0, 1.0, 1, 2),  # "Remote Office Assistant": only Excel recognised
+        (1.0, 1.0, 2, 2),  # two skills, both matched: still not trusted
+        (1.0, 1.0, 3, 1),  # three skills is enough evidence
         (0.75, 1.0, 4, 1),
-        (1.0, 1.0, 0, 2),     # zero skills never reaches Tier 1 (run_funnel drops it anyway)
-        (0.30, 1.0, 1, 3),    # the guard caps at Tier 2, it never lifts Tier 3
-        (0.90, 0.5, 5, 2),    # experience rule unchanged
+        (1.0, 1.0, 0, 2),  # zero skills never reaches Tier 1 (run_funnel drops it anyway)
+        (0.30, 1.0, 1, 3),  # the guard caps at Tier 2, it never lifts Tier 3
+        (0.90, 0.5, 5, 2),  # experience rule unchanged
         (1.0, 1.0, None, 1),  # None keeps the two-argument behaviour
     ],
 )
@@ -89,10 +101,16 @@ def test_classify_tier_two_argument_call_unchanged():
 def test_score_jobs_caps_thin_jobs_at_tier2():
     """One recognised skill, fully matched, is Tier 2 rather than Top priority."""
     pool = [
-        {"id": "thin", "title": "Remote Office Assistant",
-         "description": "Keep our office running. Daily reporting in Excel."},
-        {"id": "rich", "title": "Python Developer",
-         "description": "Python, SQL, Django and Docker."},
+        {
+            "id": "thin",
+            "title": "Remote Office Assistant",
+            "description": "Keep our office running. Daily reporting in Excel.",
+        },
+        {
+            "id": "rich",
+            "title": "Python Developer",
+            "description": "Python, SQL, Django and Docker.",
+        },
     ]
     resume = RESUME + "\nSkills: Excel"
     by_id = {s["id"]: s for s in score_jobs(resume, pool)}
@@ -112,6 +130,7 @@ def test_tier_labels():
 
 
 # --- hybrid_score ------------------------------------------------------------
+
 
 def test_weights_sum_to_one():
     assert WEIGHTS == {"skill_overlap": 0.40, "semantic": 0.30, "experience": 0.20, "title": 0.10}
@@ -133,6 +152,7 @@ def test_hybrid_score_clips_inputs():
 
 
 # --- extract_years -----------------------------------------------------------
+
 
 @pytest.mark.parametrize(
     "text,expected",
@@ -182,6 +202,7 @@ def test_extract_years_modes():
 
 # --- experience_alignment ----------------------------------------------------
 
+
 @pytest.mark.parametrize(
     "resume,required,expected",
     [
@@ -192,7 +213,7 @@ def test_extract_years_modes():
         (2.0, 3.0, 0.5),
         (1.0, 1.5, 0.5),
         (1.0, 3.0, 0.0),
-        (None, 1.0, 0.5),   # no years on resume counts as 0 (fresh graduate)
+        (None, 1.0, 0.5),  # no years on resume counts as 0 (fresh graduate)
         (None, 2.0, 0.0),
     ],
 )
@@ -201,6 +222,7 @@ def test_experience_alignment(resume, required, expected):
 
 
 # --- extract_resume_title ----------------------------------------------------
+
 
 def test_extract_resume_title_personas():
     titles = {name: extract_resume_title(text) for name, text in SAMPLE_RESUMES.items()}
@@ -232,10 +254,26 @@ def test_persona_years():
 # --- score_jobs / run_funnel -------------------------------------------------
 
 CONTRACT_KEYS = {
-    "id", "title", "company", "url", "source", "priority_score", "semantic_score",
-    "coverage", "matched_skills", "missing_skills", "hybrid_score", "tier",
-    "tier_label", "skill_overlap", "experience_alignment", "resume_years",
-    "required_years", "title_match", "missing_count", "effort_chance",
+    "id",
+    "title",
+    "company",
+    "url",
+    "source",
+    "priority_score",
+    "semantic_score",
+    "coverage",
+    "matched_skills",
+    "missing_skills",
+    "hybrid_score",
+    "tier",
+    "tier_label",
+    "skill_overlap",
+    "experience_alignment",
+    "resume_years",
+    "required_years",
+    "title_match",
+    "missing_count",
+    "effort_chance",
 }
 
 RESUME = "Python Developer\nPython SQL Django Docker, 2 years of experience."
@@ -244,7 +282,12 @@ RESUME = "Python Developer\nPython SQL Django Docker, 2 years of experience."
 def _pool() -> list[JobPosting]:
     return [
         _job("1", "Python Developer", "A", "Must know Python, SQL, Django and Docker."),
-        _job("2", "Backend Developer", "B", "Python, SQL, Kubernetes, Kafka, Terraform, Go. 3 years experience."),
+        _job(
+            "2",
+            "Backend Developer",
+            "B",
+            "Python, SQL, Kubernetes, Kafka, Terraform, Go. 3 years experience.",
+        ),
         _job("3", "Data Engineer", "C", "Python, SQL, Django. Need 3 years of experience."),
         _job("4", "Frontend Developer", "D", "React, TypeScript, CSS, HTML and Figma."),
         _job("5", "Junior Python Dev", "E", "Python SQL Docker Django Flask."),
@@ -282,9 +325,7 @@ def test_run_funnel_tiers_expected():
 
 def test_score_is_stable_across_batches():
     """A job's hybrid score must not depend on the other jobs in the batch."""
-    pool = [
-        {"id": j.id, "title": j.title, "description": j.description_text} for j in _pool()
-    ]
+    pool = [{"id": j.id, "title": j.title, "description": j.description_text} for j in _pool()]
     full = {s["id"]: s["hybrid_score"] for s in score_jobs(RESUME, pool)}
     alone = score_jobs(RESUME, [pool[0]])[0]["hybrid_score"]
     assert alone == pytest.approx(full["1"], abs=1e-6)
@@ -292,7 +333,11 @@ def test_score_is_stable_across_batches():
 
 def test_score_jobs_keeps_order_and_no_drops():
     pool = [
-        {"id": "x", "title": "Software Engineer", "description": "Build cool things with our team."},
+        {
+            "id": "x",
+            "title": "Software Engineer",
+            "description": "Build cool things with our team.",
+        },
         {"id": "y", "title": "Python Developer", "description": "Python and SQL."},
     ]
     out = score_jobs(RESUME, pool)

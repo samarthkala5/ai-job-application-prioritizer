@@ -62,8 +62,10 @@ def test_suggestions_follow_the_resume_title():
 
 def test_generic_words_do_not_pull_in_a_non_technical_lane():
     # "design" here is circuit design, not graphic design.
-    resume = ("Priya Patel\nEmbedded Systems Engineer\npriya@example.com\n"
-              "Skills: PCB design, firmware in C, STM32, RTOS.")
+    resume = (
+        "Priya Patel\nEmbedded Systems Engineer\npriya@example.com\n"
+        "Skills: PCB design, firmware in C, STM32, RTOS."
+    )
     assert "graphic-design" not in suggest_categories(resume)
 
 

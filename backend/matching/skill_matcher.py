@@ -11,8 +11,9 @@ not combined with semantic similarity here.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
-from typing import Any, Dict, Iterable, List, Optional
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass
+from typing import Any
 
 from .skill_extractor import SkillExtractor, SkillOntology, get_default_extractor
 
@@ -29,26 +30,26 @@ class SkillMatchResult:
             None when the job has no recognised skills (coverage is undefined).
     """
 
-    matched_skills: List[str]
-    missing_skills: List[str]
-    additional_skills: List[str]
-    required_skill_coverage: Optional[float]
+    matched_skills: list[str]
+    missing_skills: list[str]
+    additional_skills: list[str]
+    required_skill_coverage: float | None
 
     @property
     def num_required(self) -> int:
         return len(self.matched_skills) + len(self.missing_skills)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
-def _canonicalize(skills: Iterable[str], ontology: Optional[SkillOntology]) -> List[str]:
+def _canonicalize(skills: Iterable[str], ontology: SkillOntology | None) -> list[str]:
     """Normalize skill names to canonical form and remove duplicates (order kept).
 
     Skills not found in the ontology are kept as given (stripped), and are
     de-duplicated case-insensitively.
     """
-    result: List[str] = []
+    result: list[str] = []
     seen_keys: set[str] = set()
     for skill in skills:
         if not skill or not skill.strip():
@@ -65,7 +66,7 @@ def _canonicalize(skills: Iterable[str], ontology: Optional[SkillOntology]) -> L
 def match_skills(
     resume_skills: Iterable[str],
     required_skills: Iterable[str],
-    ontology: Optional[SkillOntology] = None,
+    ontology: SkillOntology | None = None,
 ) -> SkillMatchResult:
     """Compare a resume's skills with a job's required skills.
 
@@ -104,7 +105,7 @@ def match_skills(
 def match_resume_to_job(
     resume_text: str,
     job_text: str,
-    extractor: Optional[SkillExtractor] = None,
+    extractor: SkillExtractor | None = None,
 ) -> SkillMatchResult:
     """Extract skills from resume and job text, then match them.
 

@@ -6,11 +6,10 @@ import json
 import re
 from datetime import datetime, timezone
 from typing import Any
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
-from urllib.error import URLError, HTTPError
 
 from jobfeed.schema import JobPosting, make_id
-from jobfeed.sources.base import SourceAdapter
 
 COMPANY_NOT_LISTED = "Company not listed"
 
@@ -125,7 +124,7 @@ class ArbeitnowAdapter:
         content_hash = str(hash("|".join(content_parts)))
 
         # Attribution text
-        attribution_text = f"Data provided by Arbeitnow (https://www.arbeitnow.com)"
+        attribution_text = "Data provided by Arbeitnow (https://www.arbeitnow.com)"
 
         return JobPosting(
             id=make_id(self.name, native_id),

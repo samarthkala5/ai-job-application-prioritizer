@@ -102,5 +102,13 @@ class JobicyAdapter:
                 if job.title:
                     results.append(job)
             return results
-        except (URLError, HTTPError, json.JSONDecodeError, TimeoutError, ValueError, OSError, AttributeError):
+        except (
+            URLError,
+            HTTPError,
+            json.JSONDecodeError,
+            TimeoutError,
+            ValueError,
+            OSError,
+            AttributeError,
+        ):
             return []

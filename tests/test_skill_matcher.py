@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+# Import from backend
+import sys
 from pathlib import Path
 
 import pytest
 
-# Import from backend
-import sys
 sys.path.insert(0, str(Path(__file__).parent.parent / "backend"))
 
 from matching.skill_matcher import SkillMatchResult, match_resume_to_job, match_skills
@@ -42,8 +42,7 @@ class TestMatchSkills:
         assert result.required_skill_coverage == 0.0
 
     def test_aliases_are_normalized(self) -> None:
-        result = match_skills(["sklearn", "golang", "k8s"],
-                              ["scikit-learn", "Go", "Kubernetes"])
+        result = match_skills(["sklearn", "golang", "k8s"], ["scikit-learn", "Go", "Kubernetes"])
         assert result.matched_skills == ["scikit-learn", "Go", "Kubernetes"]
         assert result.required_skill_coverage == 1.0
 
@@ -52,8 +51,7 @@ class TestMatchSkills:
         assert result.matched_skills == ["Python"]
 
     def test_duplicates_removed(self) -> None:
-        result = match_skills(["Python", "python", "python3"],
-                              ["Python", "PYTHON", "AWS", "aws"])
+        result = match_skills(["Python", "python", "python3"], ["Python", "PYTHON", "AWS", "aws"])
         assert result.matched_skills == ["Python"]
         assert result.missing_skills == ["AWS"]
         assert result.num_required == 2
@@ -87,8 +85,12 @@ class TestMatchSkills:
 
     def test_to_dict(self) -> None:
         d = match_skills(["Python"], ["Python", "SQL"]).to_dict()
-        assert set(d) == {"matched_skills", "missing_skills",
-                          "additional_skills", "required_skill_coverage"}
+        assert set(d) == {
+            "matched_skills",
+            "missing_skills",
+            "additional_skills",
+            "required_skill_coverage",
+        }
 
 
 # ---------------------------------------------------------------------------
@@ -108,8 +110,9 @@ class TestMatchResumeToJob:
         assert result.required_skill_coverage == pytest.approx(3 / 5)
 
     def test_alias_in_resume_matches_canonical_in_job(self) -> None:
-        result = match_resume_to_job("Built models with sklearn and k8s",
-                                     "Requires scikit-learn and Kubernetes")
+        result = match_resume_to_job(
+            "Built models with sklearn and k8s", "Requires scikit-learn and Kubernetes"
+        )
         assert result.matched_skills == ["scikit-learn", "Kubernetes"]
         assert result.required_skill_coverage == 1.0
 

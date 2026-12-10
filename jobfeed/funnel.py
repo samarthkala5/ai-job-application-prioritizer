@@ -33,8 +33,7 @@ percentile ranks, which made a job's score depend on its neighbours.)
 
 from __future__ import annotations
 
-import re
-from typing import Dict, Iterable, List, Optional, Tuple
+from collections.abc import Iterable
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -44,15 +43,22 @@ from backend.matching.pipeline import analyze
 from jobfeed.filters import is_early_career, is_probably_english, is_technical_role
 from jobfeed.schema import JobPosting
 from jobfeed.skills_meta import rank_missing_skills
+from jobfeed.text_signals import (  # noqa: F401  (re-exported for callers)
+    experience_alignment,
+    extract_required_years,
+    extract_resume_title,
+    extract_resume_years,
+    extract_years,
+)
 
-WEIGHTS: Dict[str, float] = {
+WEIGHTS: dict[str, float] = {
     "skill_overlap": 0.40,
     "semantic": 0.30,
     "experience": 0.20,
     "title": 0.10,
 }
 
-TIER_LABELS: Dict[int, str] = {
+TIER_LABELS: dict[int, str] = {
     1: "Top priority",
     2: "Good fit, learn a skill",
     3: "Needs a few skills",
@@ -99,7 +105,7 @@ def _percentile_rank(scores: list[float]) -> list[float]:
     return (order / (len(scores) - 1)).tolist() if len(scores) > 1 else [1.0]
 
 
-def _clip01(x: Optional[float]) -> float:
+def _clip01(x: float | None) -> float:
     """Clip a value to [0, 1]; None and NaN become 0.0."""
     if x is None:
         return 0.0
@@ -109,161 +115,7 @@ def _clip01(x: Optional[float]) -> float:
     return max(0.0, min(1.0, x))
 
 
-# ---------------------------------------------------------------------------
-# Experience
-# ---------------------------------------------------------------------------
-_NUMBER_WORDS: Dict[str, float] = {
-    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
-    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
-}
-_NUM = r"(?:\d{1,2}(?:\.\d)?|" + "|".join(_NUMBER_WORDS) + r")"
-
-# A year count is a number (optionally a range) immediately followed by an
-# optional "+" and the word year/years/yr/yrs. Rules that keep false positives
-# out:
-#   - the number must not be glued to a digit, '.', ',', '$', '/', or letters
-#     on its left, so "$120,000 a year", "24/7", "Python 3", "2024" never match;
-#   - the year word must follow the number with only spaces between them, so
-#     "4-year degree" (a hyphenated adjective) and "per year" do not match;
-#   - "N years ago", "N years old", "N years of age" are not experience;
-#   - a mention preceded by "past", "last", "next", "first", "within",
-#     "every" or "in" is a time period, not a requirement ("in the past 5 years");
-#   - values above 40 are ignored.
-_YEARS_RE = re.compile(
-    r"(?<![\w.,$/€£-])"
-    r"(?P<lo>" + _NUM + r")"
-    r"(?:\s*(?:-|–|to)\s*(?P<hi>" + _NUM + r"))?"
-    r"\s*\+?\s*(?:years?|yrs?)\b"
-    r"(?!\s+(?:ago|old)\b)(?!\s+of\s+age\b)",
-    re.IGNORECASE,
-)
-_PERIOD_BEFORE_RE = re.compile(
-    r"\b(?:past|last|next|first|within|every|in)\s+(?:the\s+)?$", re.IGNORECASE
-)
-_MAX_PLAUSIBLE_YEARS = 40.0
-
-
-def _to_number(token: str) -> float:
-    token = token.strip().lower()
-    if token in _NUMBER_WORDS:
-        return float(_NUMBER_WORDS[token])
-    return float(token)
-
-
-def _year_mentions(text: str) -> List[float]:
-    """Return every explicit year count found in text, in order.
-
-    A range ("3-5 years", "2 to 4 yrs") contributes its lower bound.
-    """
-    if not text:
-        return []
-    values: List[float] = []
-    for m in _YEARS_RE.finditer(text):
-        before = text[max(0, m.start() - 20):m.start()]
-        if _PERIOD_BEFORE_RE.search(before):
-            continue
-        lo = _to_number(m.group("lo"))
-        if 0 < lo <= _MAX_PLAUSIBLE_YEARS:
-            values.append(lo)
-    return values
-
-
-def extract_years(text: str, mode: str = "max") -> Optional[float]:
-    """Find explicit year counts in text ("4 years", "3+ years", "3-5 yrs").
-
-    Args:
-        text: Resume or job description text.
-        mode: "max" for a resume (the largest number of years mentioned) or
-            "min" for a job (the smallest requirement found, so "3-5 years"
-            gives 3). Default "max". Use extract_resume_years /
-            extract_required_years when the intent should be explicit.
-
-    Returns:
-        Years as a float, or None when no year count is present.
-    """
-    if mode not in ("max", "min"):
-        raise ValueError("mode must be 'max' or 'min'")
-    values = _year_mentions(text)
-    if not values:
-        return None
-    return max(values) if mode == "max" else min(values)
-
-
-def extract_resume_years(resume_text: str) -> Optional[float]:
-    """Largest year count mentioned in a resume, or None if there is none."""
-    return extract_years(resume_text, mode="max")
-
-
-def extract_required_years(job_text: str) -> Optional[float]:
-    """Smallest year requirement mentioned in a job, or None if there is none."""
-    return extract_years(job_text, mode="min")
-
-
-def experience_alignment(
-    resume_years: Optional[float], required_years: Optional[float]
-) -> float:
-    """Score how well the candidate's years meet the job's requirement.
-
-    Rules:
-        job states no requirement         -> 1.0
-        resume_years >= required          -> 1.0
-        required - resume_years <= 1      -> 0.5
-        otherwise                         -> 0.0
-
-    A resume with no year count (None) is treated as 0 years, i.e. a fresh
-    graduate.
-    """
-    if required_years is None:
-        return 1.0
-    have = float(resume_years) if resume_years is not None else 0.0
-    need = float(required_years)
-    if have >= need:
-        return 1.0
-    if need - have <= 1.0:
-        return 0.5
-    return 0.0
-
-
-# ---------------------------------------------------------------------------
-# Title
-# ---------------------------------------------------------------------------
-_ROLE_WORDS = (
-    "engineer", "developer", "analyst", "scientist", "designer", "intern",
-    "architect", "programmer", "consultant", "administrator", "specialist",
-    "researcher", "technician", "manager", "lead", "devops", "sre",
-    "tester", "trainee", "graduate", "associate", "coder",
-)
-_ROLE_RE = re.compile(r"\b(?:" + "|".join(_ROLE_WORDS) + r")s?\b", re.IGNORECASE)
-_TITLE_SCAN_LINES = 5
-_TITLE_MAX_WORDS = 8
-_TITLE_MAX_CHARS = 60
-
-
-def extract_resume_title(resume_text: str) -> str:
-    """Return the candidate's headline role from the top of a resume.
-
-    Looks at the first 5 non-empty lines and returns the first short line
-    (at most 8 words and 60 characters) that contains a role word such as
-    engineer, developer, analyst, scientist, designer or intern. Lines that
-    hold an email address or a URL are skipped. Returns "" when no such line
-    exists.
-    """
-    if not resume_text:
-        return ""
-    lines = [ln.strip() for ln in resume_text.splitlines() if ln.strip()]
-    for line in lines[:_TITLE_SCAN_LINES]:
-        candidate = re.sub(r"^(?:title|role|position)\s*:\s*", "", line, flags=re.IGNORECASE)
-        candidate = candidate.strip(" \t-|:;,.")
-        if not candidate or "@" in candidate or "http" in candidate.lower():
-            continue
-        if len(candidate) > _TITLE_MAX_CHARS or len(candidate.split()) > _TITLE_MAX_WORDS:
-            continue
-        if _ROLE_RE.search(candidate):
-            return candidate
-    return ""
-
-
-def _title_matches(resume_title: str, job_titles: List[str]) -> List[float]:
+def _title_matches(resume_title: str, job_titles: list[str]) -> list[float]:
     """Cosine similarity of the resume title against each job title, in [0, 1].
 
     Each distinct title is embedded once per call (one batched encode).
@@ -281,7 +133,7 @@ def _title_matches(resume_title: str, job_titles: List[str]) -> List[float]:
     norms[norms == 0] = 1.0
     mat = mat / norms[:, None]
     sims = mat[1:] @ mat[0]
-    cache = {t: _clip01(float(s)) for t, s in zip(unique, sims)}
+    cache = {t: _clip01(float(s)) for t, s in zip(unique, sims, strict=True)}
     return [cache.get(t.strip(), 0.0) for t in job_titles]
 
 
@@ -309,7 +161,7 @@ def hybrid_score(
 def classify_tier(
     skill_overlap: float,
     experience_alignment: float,
-    n_required: Optional[int] = None,
+    n_required: int | None = None,
 ) -> int:
     """Assign a priority tier from skill overlap and experience alignment.
 
@@ -346,7 +198,7 @@ def classify_tier(
     return 2
 
 
-def score_jobs(resume_text: str, pipeline_jobs: List[dict]) -> List[dict]:
+def score_jobs(resume_text: str, pipeline_jobs: list[dict]) -> list[dict]:
     """Score every job against the resume, with no filtering, drops or cap.
 
     Args:
@@ -372,8 +224,8 @@ def score_jobs(resume_text: str, pipeline_jobs: List[dict]) -> List[dict]:
     titles = [str(job.get("title") or "") for job in pipeline_jobs]
     title_scores = _title_matches(resume_title, titles)
 
-    scored: List[dict] = []
-    for job, title_score in zip(pipeline_jobs, title_scores):
+    scored: list[dict] = []
+    for job, title_score in zip(pipeline_jobs, title_scores, strict=True):
         a = by_id[job["id"]]
         overlap = _clip01(a.coverage)
         semantic = _clip01(a.semantic_score)
@@ -381,32 +233,34 @@ def score_jobs(resume_text: str, pipeline_jobs: List[dict]) -> List[dict]:
         exp = experience_alignment(resume_years, required_years)
         score = hybrid_score(overlap, semantic, exp, title_score)
         tier = classify_tier(overlap, exp, a.n_required)
-        scored.append({
-            "id": job["id"],
-            "title": job.get("title", ""),
-            "skill_overlap": overlap,
-            "coverage": overlap,
-            "semantic_score": semantic,
-            "experience_alignment": exp,
-            "resume_years": resume_years,
-            "required_years": required_years,
-            "title_match": title_score,
-            "hybrid_score": score,
-            "tier": tier,
-            "tier_label": TIER_LABELS[tier],
-            "n_required": a.n_required,
-            "matched_skills": list(a.matched_skills),
-            "missing_skills": list(a.missing_skills),
-            "missing_count": len(a.missing_skills),
-            "effort_chance": rank_missing_skills(a.missing_skills),
-        })
+        scored.append(
+            {
+                "id": job["id"],
+                "title": job.get("title", ""),
+                "skill_overlap": overlap,
+                "coverage": overlap,
+                "semantic_score": semantic,
+                "experience_alignment": exp,
+                "resume_years": resume_years,
+                "required_years": required_years,
+                "title_match": title_score,
+                "hybrid_score": score,
+                "tier": tier,
+                "tier_label": TIER_LABELS[tier],
+                "n_required": a.n_required,
+                "matched_skills": list(a.matched_skills),
+                "missing_skills": list(a.missing_skills),
+                "missing_count": len(a.missing_skills),
+                "effort_chance": rank_missing_skills(a.missing_skills),
+            }
+        )
     return scored
 
 
 # ---------------------------------------------------------------------------
 # Funnel
 # ---------------------------------------------------------------------------
-def _tfidf_recall(resume_text: str, jobs: List[JobPosting], cutoff: int) -> List[JobPosting]:
+def _tfidf_recall(resume_text: str, jobs: list[JobPosting], cutoff: int) -> list[JobPosting]:
     """Keep the `cutoff` jobs whose descriptions are closest to the resume (TF-IDF)."""
     corpus = [job.description_text or "" for job in jobs]
     try:
@@ -454,7 +308,8 @@ def run_funnel(
     #    then the English-only and technical-role filters. Not applied in
     #    score_jobs, which the evaluation calls on the unfiltered pool.
     filtered = [
-        j for j in recalled
+        j
+        for j in recalled
         if (j.description_text or "").strip()
         and is_early_career(j.title, j.description_text)
         and is_probably_english(j.title, j.description_text)
@@ -466,8 +321,7 @@ def run_funnel(
 
     # 3 + 5. analyze() and score every job
     pipeline_jobs = [
-        {"id": job.id, "title": job.title, "description": job.description_text}
-        for job in filtered
+        {"id": job.id, "title": job.title, "description": job.description_text} for job in filtered
     ]
     try:
         scored = score_jobs(resume_text, pipeline_jobs)
@@ -481,10 +335,10 @@ def run_funnel(
     #    rank. Generic tools (GENERIC_SKILLS) do not count, so a job whose
     #    only skills are Excel and Git is treated like n_required == 0.
     scored = [
-        s for s in scored
+        s
+        for s in scored
         if s["n_required"] > 0
-        and specific_skill_count(s["matched_skills"] + s["missing_skills"])
-        >= MIN_SPECIFIC_SKILLS
+        and specific_skill_count(s["matched_skills"] + s["missing_skills"]) >= MIN_SPECIFIC_SKILLS
         and s["id"] in job_map
     ]
 
@@ -492,8 +346,8 @@ def run_funnel(
     scored.sort(key=lambda s: (s["tier"], -s["hybrid_score"]))
 
     # 7 + 8. Company cap, then top k
-    final_list: List[dict] = []
-    company_counts: Dict[str, int] = {}
+    final_list: list[dict] = []
+    company_counts: dict[str, int] = {}
     for s in scored:
         job = job_map[s["id"]]
         company = job.company
@@ -505,28 +359,30 @@ def run_funnel(
         company_counts[cap_key] = company_counts.get(cap_key, 0) + 1
 
         score = round(s["hybrid_score"], 4)
-        final_list.append({
-            "id": job.id,
-            "title": job.title,
-            "company": company,
-            "url": job.url,
-            "source": job.source,
-            "priority_score": score,
-            "semantic_score": round(s["semantic_score"], 4),
-            "coverage": round(s["coverage"], 4),
-            "matched_skills": s["matched_skills"],
-            "missing_skills": s["missing_skills"],
-            "hybrid_score": score,
-            "tier": s["tier"],
-            "tier_label": s["tier_label"],
-            "skill_overlap": round(s["skill_overlap"], 4),
-            "experience_alignment": s["experience_alignment"],
-            "resume_years": s["resume_years"],
-            "required_years": s["required_years"],
-            "title_match": round(s["title_match"], 4),
-            "missing_count": s["missing_count"],
-            "effort_chance": s["effort_chance"],
-        })
+        final_list.append(
+            {
+                "id": job.id,
+                "title": job.title,
+                "company": company,
+                "url": job.url,
+                "source": job.source,
+                "priority_score": score,
+                "semantic_score": round(s["semantic_score"], 4),
+                "coverage": round(s["coverage"], 4),
+                "matched_skills": s["matched_skills"],
+                "missing_skills": s["missing_skills"],
+                "hybrid_score": score,
+                "tier": s["tier"],
+                "tier_label": s["tier_label"],
+                "skill_overlap": round(s["skill_overlap"], 4),
+                "experience_alignment": s["experience_alignment"],
+                "resume_years": s["resume_years"],
+                "required_years": s["required_years"],
+                "title_match": round(s["title_match"], 4),
+                "missing_count": s["missing_count"],
+                "effort_chance": s["effort_chance"],
+            }
+        )
         if len(final_list) >= k:
             break
 

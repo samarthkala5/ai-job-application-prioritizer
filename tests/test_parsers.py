@@ -2,18 +2,16 @@
 
 from __future__ import annotations
 
-import os
-import tempfile
+# Import parsers from backend
+import sys
 from pathlib import Path
 
 import pytest
 
-# Import parsers from backend
-import sys
 sys.path.insert(0, str(Path(__file__).parent.parent / "backend"))
 
-from parsers.pdf_parser import PDFParser, parse_pdf
 from parsers.docx_parser import DOCXParser, parse_docx
+from parsers.pdf_parser import PDFParser, parse_pdf
 
 
 # ---------------------------------------------------------------------------
@@ -26,6 +24,7 @@ class TestPDFParser:
         """Test parsing a valid PDF file from a file path."""
         # Create a simple PDF using fitz
         import fitz
+
         doc = fitz.open()
         page = doc.new_page()
         page.insert_text((50, 50), "This is a test PDF document.")
@@ -42,6 +41,7 @@ class TestPDFParser:
     def test_parse_valid_pdf_from_bytes(self, tmp_path: Path) -> None:
         """Test parsing a PDF from raw bytes."""
         import fitz
+
         doc = fitz.open()
         page = doc.new_page()
         page.insert_text((50, 50), "Testing PDF bytes extraction.")
@@ -55,6 +55,7 @@ class TestPDFParser:
     def test_parse_pdf_with_multiline_text(self, tmp_path: Path) -> None:
         """Test PDF with multiple lines of text."""
         import fitz
+
         doc = fitz.open()
         page = doc.new_page()
         page.insert_text((50, 50), "Line 1\nLine 2\nLine 3")
@@ -81,6 +82,7 @@ class TestPDFParser:
     def test_pdf_parser_class_extract_text(self, tmp_path: Path) -> None:
         """Test PDFParser class method extract_text."""
         import fitz
+
         doc = fitz.open()
         page = doc.new_page()
         page.insert_text((50, 50), "Class method test")
@@ -96,6 +98,7 @@ class TestPDFParser:
     def test_pdf_parser_empty_file(self, tmp_path: Path) -> None:
         """Test parsing a PDF with no text content."""
         import fitz
+
         doc = fitz.open()
         # Page with no text
         doc.new_page()
@@ -119,6 +122,7 @@ class TestDOCXParser:
     def test_parse_valid_docx_from_path(self, tmp_path: Path) -> None:
         """Test parsing a valid DOCX file from a file path."""
         import docx
+
         doc = docx.Document()
         doc.add_paragraph("This is a test DOCX document.")
         docx_path = tmp_path / "test.docx"
@@ -131,8 +135,10 @@ class TestDOCXParser:
 
     def test_parse_valid_docx_from_bytes(self, tmp_path: Path) -> None:
         """Test parsing a DOCX from raw bytes."""
-        import docx
         import io
+
+        import docx
+
         doc = docx.Document()
         doc.add_paragraph("Testing DOCX bytes extraction.")
         buf = io.BytesIO()
@@ -146,6 +152,7 @@ class TestDOCXParser:
     def test_parse_docx_with_multiple_paragraphs(self, tmp_path: Path) -> None:
         """Test DOCX with multiple paragraphs."""
         import docx
+
         doc = docx.Document()
         doc.add_paragraph("Paragraph 1")
         doc.add_paragraph("Paragraph 2")
@@ -172,6 +179,7 @@ class TestDOCXParser:
     def test_docx_parser_class_extract_text(self, tmp_path: Path) -> None:
         """Test DOCXParser class method extract_text."""
         import docx
+
         doc = docx.Document()
         doc.add_paragraph("Class method test")
         docx_path = tmp_path / "class_test.docx"
@@ -185,6 +193,7 @@ class TestDOCXParser:
     def test_docx_parser_empty_document(self, tmp_path: Path) -> None:
         """Test parsing a DOCX with no paragraphs."""
         import docx
+
         doc = docx.Document()  # empty document
         docx_path = tmp_path / "empty.docx"
         doc.save(str(docx_path))

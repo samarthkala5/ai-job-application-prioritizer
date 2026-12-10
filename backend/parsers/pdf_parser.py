@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Union, BinaryIO, Optional
+from typing import BinaryIO
 
 try:
     import pymupdf as fitz
@@ -17,7 +17,7 @@ class PDFParser:
     def __init__(self) -> None:
         pass
 
-    def extract_text(self, source: Union[str, Path, BinaryIO, bytes]) -> str:
+    def extract_text(self, source: str | Path | BinaryIO | bytes) -> str:
         """Extract text from a PDF file.
 
         Args:
@@ -78,7 +78,7 @@ class PDFParser:
         return "\n".join(text_parts)
 
 
-def parse_pdf(source: Union[str, Path, BinaryIO]) -> str:
+def parse_pdf(source: str | Path | BinaryIO) -> str:
     """Convenience function to extract text from a PDF file.
 
     Args:

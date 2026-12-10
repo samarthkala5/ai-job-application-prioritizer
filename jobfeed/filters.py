@@ -16,8 +16,7 @@ _OR_MORE = r"(?:\s*\+)?\s*(?:or\s+more\s+|plus\s+)?"
 _PAREN_NUM = r"(?:\s*\(\s*(?:\d{1,2}|[a-z]+)\s*\+?\s*\))?"
 _NOT_EXPERIENCE = r"(?!\s+(?:degree|program|programme|ago|old)\b)"
 _YEARS_DIGITS = (
-    r"\b(?:[4-9]|[1-9][0-9])" + _PAREN_NUM + _OR_MORE + r"\s*" + _YEAR_WORD
-    + _NOT_EXPERIENCE
+    r"\b(?:[4-9]|[1-9][0-9])" + _PAREN_NUM + _OR_MORE + r"\s*" + _YEAR_WORD + _NOT_EXPERIENCE
 )
 
 # Written numbers four to ten ("at least five years"). A bare "ten years" is
@@ -29,9 +28,22 @@ _YEARS_DIGITS = (
 _WRITTEN = r"(?:four|five|six|seven|eight|nine|ten)"
 _QUALIFIER = r"\b(?:at\s+least|minimum(?:\s+of)?|min\.?)\s+"
 _YEARS_WRITTEN = (
-    r"(?:" + _QUALIFIER + _WRITTEN + _PAREN_NUM + _OR_MORE + r"\s*" + _YEAR_WORD
-    + _NOT_EXPERIENCE + r"|\b" + _WRITTEN + _PAREN_NUM + _OR_MORE + r"\s*"
-    + _YEAR_WORD + _NOT_EXPERIENCE + r"(?=[^.]{0,40}?\bexperience\b))"
+    r"(?:"
+    + _QUALIFIER
+    + _WRITTEN
+    + _PAREN_NUM
+    + _OR_MORE
+    + r"\s*"
+    + _YEAR_WORD
+    + _NOT_EXPERIENCE
+    + r"|\b"
+    + _WRITTEN
+    + _PAREN_NUM
+    + _OR_MORE
+    + r"\s*"
+    + _YEAR_WORD
+    + _NOT_EXPERIENCE
+    + r"(?=[^.]{0,40}?\bexperience\b))"
 )
 _YEARS_EXPERIENCE_PATTERN = re.compile(
     _YEARS_DIGITS + "|" + _YEARS_WRITTEN,
@@ -201,30 +213,38 @@ def is_technical_role(title: str, description: str = "") -> bool:
 # so they cannot tip the vote. Overlaps between the non-English sets (French
 # and Spanish "de", "la", "que") do not matter, because English is compared
 # with each other language separately.
-_EN_STOPWORDS = frozenset("""
+_EN_STOPWORDS = frozenset(
+    """
 the and of to is are with for you your we our this that on be as have from
 at by or it its they their who what which can not but if all has been were
 was more about into than these those would should could must
-""".split())
+""".split()
+)
 
-_DE_STOPWORDS = frozenset("""
+_DE_STOPWORDS = frozenset(
+    """
 der die das und mit für wir sie ist ein eine einen einem zu den dem des von
 auf nicht oder bei auch im sich werden wird unsere unser unseren du dich dein
 deine ihre ihr bist sind haben über nach wie zum zur dass
-""".split())
+""".split()
+)
 
-_FR_STOPWORDS = frozenset("""
+_FR_STOPWORDS = frozenset(
+    """
 le la les et des du une est nous vous pour avec dans sur qui que au aux ce
 cette ou pas sont notre nos votre vos tu ton ta tes toi un en de été être
-""".split())
+""".split()
+)
 
-_ES_STOPWORDS = frozenset("""
+_ES_STOPWORDS = frozenset(
+    """
 el la los las y del con para por una es en que su sus nuestro nuestra
 nuestros como más al se lo tu tus un de te este esta estos somos eres
-""".split())
+""".split()
+)
 
-_ENGLISH_CHECK_CHARS = 400   # description prefix used for the vote
-_ENGLISH_MIN_HITS = 4        # fewer stopword hits than this: too little evidence
+_ENGLISH_CHECK_CHARS = 400  # description prefix used for the vote
+_ENGLISH_MIN_HITS = 4  # fewer stopword hits than this: too little evidence
 _TAG = re.compile(r"<[^>]+>")
 _WORD = re.compile(r"[^\W\d_]+")
 

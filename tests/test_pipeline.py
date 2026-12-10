@@ -2,22 +2,20 @@
 
 from __future__ import annotations
 
-import pytest
-
 # Import from backend
 import sys
 from pathlib import Path
+
+import pytest
+
 sys.path.insert(0, str(Path(__file__).parent.parent / "backend"))
 
 from matching.pipeline import (
-    analyze,
-    split_job_blocks,
     EmptyDocumentError,
     JobAnalysis,
+    analyze,
+    split_job_blocks,
 )
-from matching.embeddings import embed_text
-from matching.similarity import compute_cosine_similarity
-from matching.skill_extractor import get_default_extractor
 
 
 # ---------------------------------------------------------------------------
@@ -70,8 +68,16 @@ class TestRanking:
         jobs = [
             {"id": "j1", "title": "Python Backend", "description": "Python, Django, PostgreSQL"},
             {"id": "j2", "title": "Data Analyst", "description": "SQL, Excel, Tableau, Python"},
-            {"id": "j3", "title": "DevOps Engineer", "description": "Docker, Kubernetes, AWS, CI/CD"},
-            {"id": "j4", "title": "Frontend Developer", "description": "React, TypeScript, JavaScript"},
+            {
+                "id": "j3",
+                "title": "DevOps Engineer",
+                "description": "Docker, Kubernetes, AWS, CI/CD",
+            },
+            {
+                "id": "j4",
+                "title": "Frontend Developer",
+                "description": "React, TypeScript, JavaScript",
+            },
         ]
 
         results = analyze(resume, jobs)
@@ -90,8 +96,16 @@ class TestRanking:
             "TensorFlow, scikit-learn, BERT, CNN, and NLP. Published papers at NeurIPS."
         )
         jobs = [
-            {"id": "j1", "title": "ML Engineer", "description": "PyTorch, TensorFlow, NLP, BERT, Deep Learning"},
-            {"id": "j2", "title": "Embedded Engineer", "description": "C, C++, RTOS, Microcontrollers, ARM, Firmware"},
+            {
+                "id": "j1",
+                "title": "ML Engineer",
+                "description": "PyTorch, TensorFlow, NLP, BERT, Deep Learning",
+            },
+            {
+                "id": "j2",
+                "title": "Embedded Engineer",
+                "description": "C, C++, RTOS, Microcontrollers, ARM, Firmware",
+            },
         ]
 
         results = analyze(resume, jobs)
@@ -130,14 +144,18 @@ class TestSkillMatching:
 
         # Coverage: 2 matched out of 3 required = 0.666...
         assert analysis.coverage is not None
-        assert abs(analysis.coverage - 2/3) < 0.01  # ~0.67
+        assert abs(analysis.coverage - 2 / 3) < 0.01  # ~0.67
         assert analysis.n_required == 3
 
     def test_job_with_no_recognized_skills_gives_coverage_none(self) -> None:
         """Test that a job with no recognized skills gives coverage=None."""
         resume = "Python developer"
         jobs = [
-            {"id": "j1", "title": "Receptionist", "description": "Seeking a friendly person to greet visitors."},
+            {
+                "id": "j1",
+                "title": "Receptionist",
+                "description": "Seeking a friendly person to greet visitors.",
+            },
         ]
 
         results = analyze(resume, jobs)
@@ -163,7 +181,7 @@ class TestSplitJobBlocks:
         raw = """Title: Python Developer
 Python, Django, PostgreSQL
 ---
-  
+\x20\x20
 ---
 Title: Data Analyst
 SQL, Tableau, Python
@@ -218,7 +236,7 @@ Description here
 Title: Valid Job
 Description
 ---
-  
+\x20\x20
 ---
 Another Job
 Description

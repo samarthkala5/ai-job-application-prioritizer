@@ -35,8 +35,8 @@ from typing import Any
 from jobfeed.dedupe import deduplicate_jobs
 from jobfeed.schema import JobPosting
 from jobfeed.sources.arbeitnow import ArbeitnowAdapter
-from jobfeed.sources.remotive import RemotiveAdapter
 from jobfeed.sources.jobicy import JobicyAdapter
+from jobfeed.sources.remotive import RemotiveAdapter
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SNAPSHOT_PATH = REPO_ROOT / "data" / "live" / "snapshot_latest.json"
@@ -165,7 +165,7 @@ def load_snapshot(path: Path | str | None = None) -> list[JobPosting]:
         ValueError: If the file is not a JSON list (json errors included).
     """
     snapshot = Path(path) if path is not None else SNAPSHOT_PATH
-    with open(snapshot, "r", encoding="utf-8") as f:
+    with open(snapshot, encoding="utf-8") as f:
         data = json.load(f)
     if isinstance(data, dict) and isinstance(data.get("jobs"), list):
         data = data["jobs"]
@@ -250,7 +250,9 @@ def _fallback(reason: str, start: float, snapshot_path: Path | None) -> LiveFeed
             jobs=[],
             source="empty",
             fetched_at=_now_iso(),
-            warning=f"{reason} The cached snapshot could not be read, so there are no jobs to show.",
+            warning=(
+                f"{reason} The cached snapshot could not be read, so there are no jobs to show."
+            ),
             per_source={},
             elapsed_s=time.perf_counter() - start,
         )
@@ -303,7 +305,9 @@ def fetch_live_jobs(
         results: dict[str, list[JobPosting]] = {}
         failed: list[str] = []
 
-        executor = ThreadPoolExecutor(max_workers=max(2, len(adapters)), thread_name_prefix="live-fetch")
+        executor = ThreadPoolExecutor(
+            max_workers=max(2, len(adapters)), thread_name_prefix="live-fetch"
+        )
         try:
             futures: dict[Future, str] = {
                 executor.submit(adapter.fetch, max_items_per_source): adapter.name
@@ -329,7 +333,9 @@ def fetch_live_jobs(
         per_source = {adapter.name: len(results.get(adapter.name, [])) for adapter in adapters}
 
         if not results:
-            return _fallback("The job boards returned no jobs or did not respond in time.", start, snap)
+            return _fallback(
+                "The job boards returned no jobs or did not respond in time.", start, snap
+            )
 
         merged: list[JobPosting] = []
         for adapter in adapters:
@@ -344,8 +350,7 @@ def fetch_live_jobs(
             failed_names = " and ".join(_display_name(n) for n in failed)
             ok_names = " and ".join(_display_name(n) for n in results)
             warning = (
-                f"{failed_names} did not respond, so these are live jobs from "
-                f"{ok_names} only."
+                f"{failed_names} did not respond, so these are live jobs from {ok_names} only."
             )
 
         return LiveFeed(

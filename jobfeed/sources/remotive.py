@@ -6,12 +6,11 @@ import json
 import re
 from datetime import datetime, timezone
 from typing import Any
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
-from urllib.error import URLError, HTTPError
 
 from jobfeed.schema import JobPosting, make_id
 from jobfeed.sources.arbeitnow import clean_company_name
-from jobfeed.sources.base import SourceAdapter
 
 
 class RemotiveAdapter:

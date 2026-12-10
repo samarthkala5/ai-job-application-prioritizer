@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
+
+# Import from backend
+import sys
 from pathlib import Path
 
 import pytest
 
-# Import from backend
-import sys
 sys.path.insert(0, str(Path(__file__).parent.parent / "backend"))
 
 from matching.skill_extractor import (
@@ -59,18 +60,22 @@ class TestSkillOntology:
         assert ontology.category_of("nonexistent") is None
 
     def test_duplicate_alias_across_skills_raises(self) -> None:
-        data = {"skills": [
-            {"name": "A", "category": "x", "aliases": ["shared"]},
-            {"name": "B", "category": "x", "aliases": ["Shared"]},
-        ]}
+        data = {
+            "skills": [
+                {"name": "A", "category": "x", "aliases": ["shared"]},
+                {"name": "B", "category": "x", "aliases": ["Shared"]},
+            ]
+        }
         with pytest.raises(ValueError):
             SkillOntology.from_dict(data)
 
     def test_duplicate_name_raises(self) -> None:
-        data = {"skills": [
-            {"name": "A", "category": "x"},
-            {"name": "A", "category": "y"},
-        ]}
+        data = {
+            "skills": [
+                {"name": "A", "category": "x"},
+                {"name": "A", "category": "y"},
+            ]
+        }
         with pytest.raises(ValueError):
             SkillOntology.from_dict(data)
 
@@ -80,9 +85,10 @@ class TestSkillOntology:
 
     def test_load_custom_path(self, tmp_path: Path) -> None:
         path = tmp_path / "onto.json"
-        path.write_text(json.dumps({"skills": [
-            {"name": "Foo", "category": "x", "aliases": ["foolang"]}
-        ]}), encoding="utf-8")
+        path.write_text(
+            json.dumps({"skills": [{"name": "Foo", "category": "x", "aliases": ["foolang"]}]}),
+            encoding="utf-8",
+        )
         ontology = SkillOntology.load(path)
         assert SkillExtractor(ontology).extract("I write foolang daily") == ["Foo"]
 
@@ -95,7 +101,9 @@ class TestSkillExtraction:
 
     def test_case_insensitive(self, extractor: SkillExtractor) -> None:
         assert extractor.extract("PYTHON, docker and KuBeRnEtEs") == [
-            "Python", "Docker", "Kubernetes"
+            "Python",
+            "Docker",
+            "Kubernetes",
         ]
 
     def test_aliases_map_to_canonical(self, extractor: SkillExtractor) -> None:
@@ -138,9 +146,7 @@ class TestSkillExtraction:
 
     def test_longest_match_wins(self, extractor: SkillExtractor) -> None:
         assert extractor.extract("Built apps with React Native") == ["React Native"]
-        assert extractor.extract("Spring Boot microservices") == [
-            "Spring Boot", "Microservices"
-        ]
+        assert extractor.extract("Spring Boot microservices") == ["Spring Boot", "Microservices"]
 
     def test_case_sensitive_aliases_avoid_false_positives(self, extractor: SkillExtractor) -> None:
         # Common English words should not be treated as skills.
@@ -170,17 +176,25 @@ class TestSkillExtraction:
         text = "Python and python"
         matches = extractor.find_matches(text)
         assert [(text[s:e], n) for s, e, n in matches] == [
-            ("Python", "Python"), ("python", "Python")
+            ("Python", "Python"),
+            ("python", "Python"),
         ]
 
     def test_module_level_extract_skills(self) -> None:
         assert extract_skills("Django and Flask") == ["Django", "Flask"]
 
     def test_sample_job_description(self, extractor: SkillExtractor) -> None:
-        jd = ("Software Engineer - 3+ years Python and Django. Strong REST APIs, "
-              "PostgreSQL, Git. AWS cloud services a plus.")
+        jd = (
+            "Software Engineer - 3+ years Python and Django. Strong REST APIs, "
+            "PostgreSQL, Git. AWS cloud services a plus."
+        )
         assert extractor.extract(jd) == [
-            "Python", "Django", "REST APIs", "PostgreSQL", "Git", "AWS"
+            "Python",
+            "Django",
+            "REST APIs",
+            "PostgreSQL",
+            "Git",
+            "AWS",
         ]
 
 
@@ -190,40 +204,52 @@ class TestSkillExtraction:
 class TestAmbiguousShortSkills:
     """Regression tests for false positives on capitalised "Go" and "C"."""
 
-    @pytest.mark.parametrize("text", [
-        "Go-to person for production incidents",
-        "Go-live support for the ERP rollout",
-        "Owned the Go - ahead decision",
-    ])
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Go-to person for production incidents",
+            "Go-live support for the ERP rollout",
+            "Owned the Go - ahead decision",
+        ],
+    )
     def test_go_hyphen_compound_not_detected(self, extractor: SkillExtractor, text: str) -> None:
         assert "Go" not in extractor.extract(text)
 
-    @pytest.mark.parametrize("text", [
-        "Go programming",
-        "Go language",
-        "Services written in Go",
-        "Python or Go, plus Golang tooling",
-        "Go.",
-    ])
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Go programming",
+            "Go language",
+            "Services written in Go",
+            "Python or Go, plus Golang tooling",
+            "Go.",
+        ],
+    )
     def test_go_legitimate_detection(self, extractor: SkillExtractor, text: str) -> None:
         assert "Go" in extractor.extract(text)
 
-    @pytest.mark.parametrize("text", [
-        "Achieved Grade C in physics",
-        "Final grade: C",
-        "Class C network addressing",
-        "USB Type C connector",
-        "Vitamin C research",
-    ])
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Achieved Grade C in physics",
+            "Final grade: C",
+            "Class C network addressing",
+            "USB Type C connector",
+            "Vitamin C research",
+        ],
+    )
     def test_c_letter_label_not_detected(self, extractor: SkillExtractor, text: str) -> None:
         assert "C" not in extractor.extract(text)
 
-    @pytest.mark.parametrize("text", [
-        "C programming",
-        "C language",
-        "Firmware implemented in C",
-        "Python and C",
-    ])
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "C programming",
+            "C language",
+            "Firmware implemented in C",
+            "Python and C",
+        ],
+    )
     def test_c_legitimate_detection(self, extractor: SkillExtractor, text: str) -> None:
         assert "C" in extractor.extract(text)
 
@@ -242,28 +268,34 @@ class TestAmbiguousShortSkills:
 class TestCInNonTechText:
     """The standalone "C" alias must not fire on elisions, accents or C-suite."""
 
-    @pytest.mark.parametrize("text", [
-        "C'est ce qui rend le poste unique.",
-        "C’est un poste d'encadrement.",          # curly apostrophe
-        "Formateur(trice) Paie. C'est toi qui pilotes la formation.",
-        "<p>C’est bien plus qu'un stage !</p>",
-        "Cómo funciona el proceso de selección",       # accented letter after C
-        "ET Créations (mode, accessoires)",
-        "Reports up to CISO / C-suite level",
-        "Comfortable with C-level executives",
-        "Offices in Washington D.C., Raleigh and London",
-    ])
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "C'est ce qui rend le poste unique.",
+            "C’est un poste d'encadrement.",  # curly apostrophe
+            "Formateur(trice) Paie. C'est toi qui pilotes la formation.",
+            "<p>C’est bien plus qu'un stage !</p>",
+            "Cómo funciona el proceso de selección",  # accented letter after C
+            "ET Créations (mode, accessoires)",
+            "Reports up to CISO / C-suite level",
+            "Comfortable with C-level executives",
+            "Offices in Washington D.C., Raleigh and London",
+        ],
+    )
     def test_c_not_detected(self, extractor: SkillExtractor, text: str) -> None:
         assert "C" not in extractor.extract(text)
 
-    @pytest.mark.parametrize("text", [
-        "C, C++, Python",
-        "Strong background in C and embedded Linux",
-        "C/C++ developer",
-        "Experience with (C) and assembly",
-        "C programming on ARM microcontrollers",
-        "Languages: C",
-    ])
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "C, C++, Python",
+            "Strong background in C and embedded Linux",
+            "C/C++ developer",
+            "Experience with (C) and assembly",
+            "C programming on ARM microcontrollers",
+            "Languages: C",
+        ],
+    )
     def test_c_still_detected(self, extractor: SkillExtractor, text: str) -> None:
         assert "C" in extractor.extract(text)
 

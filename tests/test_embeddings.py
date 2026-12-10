@@ -2,22 +2,22 @@
 
 from __future__ import annotations
 
-import numpy as np
-import pytest
-
 # Import from backend
 import sys
 from pathlib import Path
+
+import numpy as np
+import pytest
+
 sys.path.insert(0, str(Path(__file__).parent.parent / "backend"))
 
 from matching.embeddings import (
-    embed_text,
-    embed_texts,
-    get_sentence_embedding_dimension,
     _get_model,
     count_wordpieces,
     embed_long_text,
-    MAX_WORDPIECES,
+    embed_text,
+    embed_texts,
+    get_sentence_embedding_dimension,
 )
 from matching.similarity import compute_cosine_similarity
 
@@ -54,7 +54,7 @@ class TestEmbeddings:
         texts = [
             "First test sentence.",
             "Second test sentence with different words.",
-            "Third sentence here."
+            "Third sentence here.",
         ]
         embeddings = embed_texts(texts)
 
@@ -146,7 +146,7 @@ class TestEmbedLongText:
         assert cosine > 0.9999
 
     def test_embed_long_text_tail_ignored_by_embed_text(self) -> None:
-        """Test that embed_text ignores tail beyond 256 word-pieces while embed_long_text captures it."""
+        """embed_text ignores the tail past 256 word-pieces; embed_long_text captures it."""
         # Create a long text that exceeds 256 word-pieces
         a = "Python developer with machine learning experience. " * 60
         b = a + " Kubernetes Terraform Rust Haskell."

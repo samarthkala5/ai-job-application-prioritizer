@@ -13,6 +13,7 @@ class JobPosting:
     category is optional and defaults to "" so older snapshots still load.
     Dates are stored as ISO 8601 strings for simplicity and JSON compatibility.
     """
+
     id: str
     source: str
     title: str

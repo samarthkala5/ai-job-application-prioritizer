@@ -25,73 +25,130 @@ from jobfeed.schema import JobPosting
 
 def _job(id_: str, title: str, company: str, desc: str) -> JobPosting:
     return JobPosting(
-        id=id_, source="test", title=title, company=company,
-        location_text="Remote", remote=True, country_hint="",
-        description_text=desc, description_is_truncated=False,
-        url="https://example.com", apply_url="https://example.com",
-        posted_at="2026-12-08", fetched_at="2026-12-08",
-        employment_type="", salary="", content_hash="", attribution_text="",
+        id=id_,
+        source="test",
+        title=title,
+        company=company,
+        location_text="Remote",
+        remote=True,
+        country_hint="",
+        description_text=desc,
+        description_is_truncated=False,
+        url="https://example.com",
+        apply_url="https://example.com",
+        posted_at="2026-12-08",
+        fetched_at="2026-12-08",
+        employment_type="",
+        salary="",
+        content_hash="",
+        attribution_text="",
     )
 
 
 # ---------------------------------------------------------------------------
 # is_technical_role
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize("title", [
-    # Seen on the live shortlist on 8 Dec 2026
-    "Sales Development Representative - German speaking",
-    "Remote Office Assistant",
-    "Account Solutions Architect - Greenfield - France",
-    "Partnerships Manager",
-    "Finance Data Annotation Quality Analyst",
-    "Senior ASO Executive",
-    "Produktspezialist:in (German-speaking)",
-    "Product Designer",
-    "Content Reviewer - United States",
-    # The rest of the drop list
-    "SDR", "BDR (EMEA)", "Account Executive, Germany", "Account Manager",
-    "Business Developer", "Technical Recruiter", "Talent Lead, Operations",
-    "HR Generalist", "Senior People Partner", "Marketing Intern",
-    "Content Writer", "Copywriter", "Freelance Writer",
-    "Customer Success Associate", "Customer Support Specialist",
-    "Customer Service Representative", "Executive Assistant",
-    "Virtual Assistant", "Receptionist", "Accountant",
-    "Part-time Senior Bookkeeper", "Payroll Specialist", "Junior Legal",
-    "Paralegal", "Community Manager", "Social Media Intern",
-    "Technical Product Owner", "UX/UI Designer",
-    # Gig titles that carry "AI"
-    "AI Content Writer", "AI Data Annotator",
-    # Sales context beats a technical noun
-    "Sales Engineer", "AI Sales Representative", "Presales Architect",
-])
+@pytest.mark.parametrize(
+    "title",
+    [
+        # Seen on the live shortlist on 8 Dec 2026
+        "Sales Development Representative - German speaking",
+        "Remote Office Assistant",
+        "Account Solutions Architect - Greenfield - France",
+        "Partnerships Manager",
+        "Finance Data Annotation Quality Analyst",
+        "Senior ASO Executive",
+        "Produktspezialist:in (German-speaking)",
+        "Product Designer",
+        "Content Reviewer - United States",
+        # The rest of the drop list
+        "SDR",
+        "BDR (EMEA)",
+        "Account Executive, Germany",
+        "Account Manager",
+        "Business Developer",
+        "Technical Recruiter",
+        "Talent Lead, Operations",
+        "HR Generalist",
+        "Senior People Partner",
+        "Marketing Intern",
+        "Content Writer",
+        "Copywriter",
+        "Freelance Writer",
+        "Customer Success Associate",
+        "Customer Support Specialist",
+        "Customer Service Representative",
+        "Executive Assistant",
+        "Virtual Assistant",
+        "Receptionist",
+        "Accountant",
+        "Part-time Senior Bookkeeper",
+        "Payroll Specialist",
+        "Junior Legal",
+        "Paralegal",
+        "Community Manager",
+        "Social Media Intern",
+        "Technical Product Owner",
+        "UX/UI Designer",
+        # Gig titles that carry "AI"
+        "AI Content Writer",
+        "AI Data Annotator",
+        # Sales context beats a technical noun
+        "Sales Engineer",
+        "AI Sales Representative",
+        "Presales Architect",
+    ],
+)
 def test_non_technical_titles_dropped(title: str) -> None:
     assert is_technical_role(title, "") is False
 
 
-@pytest.mark.parametrize("title", [
-    "Software Engineer", "Junior Python Developer", "Programmer",
-    "Data Scientist", "Data Analyst", "Marketing Data Analyst",
-    "BI Analyst", "Business Intelligence Analyst", "ML Engineer",
-    "Machine Learning Intern", "AI Engineer", "DevOps Engineer", "SRE",
-    "Software Architect", "Firmware Engineer", "Embedded Systems Intern",
-    "QA Analyst", "Test Automation Intern", "Security Analyst",
-    # "support engineer" is kept even though "customer support" drops
-    "Customer Support Engineer", "Technical Support Engineer",
-    # A designer noun with a builder noun, or a hardware designer
-    "Frontend Developer / Web Designer", "PCB Designer", "Design Engineer",
-    "Data Annotation Engineer", "Content Engineer",
-    # No role word at all: kept, the filter only removes clear cases
-    "Founding Engineer @ AI Legal Tech (m/f/d)", "Graduate Programme 2027",
-    "Electronics Technician", "",
-])
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Software Engineer",
+        "Junior Python Developer",
+        "Programmer",
+        "Data Scientist",
+        "Data Analyst",
+        "Marketing Data Analyst",
+        "BI Analyst",
+        "Business Intelligence Analyst",
+        "ML Engineer",
+        "Machine Learning Intern",
+        "AI Engineer",
+        "DevOps Engineer",
+        "SRE",
+        "Software Architect",
+        "Firmware Engineer",
+        "Embedded Systems Intern",
+        "QA Analyst",
+        "Test Automation Intern",
+        "Security Analyst",
+        # "support engineer" is kept even though "customer support" drops
+        "Customer Support Engineer",
+        "Technical Support Engineer",
+        # A designer noun with a builder noun, or a hardware designer
+        "Frontend Developer / Web Designer",
+        "PCB Designer",
+        "Design Engineer",
+        "Data Annotation Engineer",
+        "Content Engineer",
+        # No role word at all: kept, the filter only removes clear cases
+        "Founding Engineer @ AI Legal Tech (m/f/d)",
+        "Graduate Programme 2027",
+        "Electronics Technician",
+        "",
+    ],
+)
 def test_technical_titles_kept(title: str) -> None:
     assert is_technical_role(title, "") is True
 
 
 def test_word_boundaries() -> None:
     """Role words match whole words only."""
-    assert is_technical_role("Salesforce Developer", "") is True   # not "sales"
-    assert is_technical_role("Hardware Engineer", "") is True      # not "hr"
+    assert is_technical_role("Salesforce Developer", "") is True  # not "sales"
+    assert is_technical_role("Hardware Engineer", "") is True  # not "hr"
     assert is_technical_role("Accountability Analyst", "") is True  # not "account"
     assert is_technical_role("Legalese Parser Engineer", "") is True
 
@@ -110,15 +167,19 @@ _PRESALES_DESC = (
     "for prospects and help close deals."
 )
 _ENGINEERING_DESC = (
-    "Design cloud architecture for our platform, own the Kubernetes setup "
-    "and review pull requests."
+    "Design cloud architecture for our platform, own the Kubernetes setup and review pull requests."
 )
 
 
-@pytest.mark.parametrize("title", [
-    "Solutions Architect", "Solutions Architecture Lead",
-    "Senior Solutions Engineer - London", "Consulting Architect - Security",
-])
+@pytest.mark.parametrize(
+    "title",
+    [
+        "Solutions Architect",
+        "Solutions Architecture Lead",
+        "Senior Solutions Engineer - London",
+        "Consulting Architect - Security",
+    ],
+)
 def test_presales_title_reads_description(title: str) -> None:
     assert is_technical_role(title, _PRESALES_DESC) is False
     assert is_technical_role(title, _ENGINEERING_DESC) is True
@@ -184,10 +245,12 @@ def test_run_funnel_drops_non_technical_titles() -> None:
 def test_score_jobs_is_not_screened() -> None:
     """The pooled evaluation scores a fixed pool with score_jobs: no drops."""
     pipeline_jobs = [
-        {"id": "sdr", "title": "Sales Development Representative",
-         "description": "You know Redis."},
-        {"id": "office", "title": "Remote Office Assistant",
-         "description": "You know Excel."},
+        {
+            "id": "sdr",
+            "title": "Sales Development Representative",
+            "description": "You know Redis.",
+        },
+        {"id": "office", "title": "Remote Office Assistant", "description": "You know Excel."},
     ]
     scored = score_jobs(RESUME, pipeline_jobs)
     assert [s["id"] for s in scored] == ["sdr", "office"]

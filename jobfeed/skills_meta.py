@@ -28,7 +28,7 @@ A skill that is not in the table gets 4 weeks, Medium demand, and is flagged
 
 from __future__ import annotations
 
-from typing import Dict, Iterable, List, Optional
+from collections.abc import Iterable
 
 DEFAULT_EFFORT_WEEKS = 4
 DEFAULT_DEMAND = "Medium"
@@ -40,23 +40,23 @@ VERDICT_NICE_TO_HAVE = "Nice to have"
 VERDICT_SKIP = "Skip for now"
 
 # Order used to sort a job's missing skills: quick wins first.
-VERDICT_ORDER: Dict[str, int] = {
+VERDICT_ORDER: dict[str, int] = {
     VERDICT_QUICK_WIN: 0,
     VERDICT_WORTH_IT: 1,
     VERDICT_WORTH_IF_RELEVANT: 2,
     VERDICT_NICE_TO_HAVE: 3,
     VERDICT_SKIP: 4,
 }
-_DEMAND_ORDER: Dict[str, int] = {"High": 0, "Medium": 1, "Low": 2}
+_DEMAND_ORDER: dict[str, int] = {"High": 0, "Medium": 1, "Low": 2}
 
 
-def _m(effort_weeks: int, demand: str) -> Dict[str, object]:
+def _m(effort_weeks: int, demand: str) -> dict[str, object]:
     return {"effort_weeks": effort_weeks, "demand": demand}
 
 
 # Canonical skill name -> {"effort_weeks": int, "demand": "High"|"Medium"|"Low"}.
 # Keys match the "name" field in data/skill_ontology.json exactly.
-SKILL_META: Dict[str, Dict[str, object]] = {
+SKILL_META: dict[str, dict[str, object]] = {
     # programming_language
     "Python": _m(6, "High"),
     "Java": _m(8, "High"),
@@ -176,7 +176,7 @@ SKILL_META: Dict[str, Dict[str, object]] = {
     "Rust": _m(24, "Low"),
 }
 
-_LOOKUP: Dict[str, str] = {name.casefold(): name for name in SKILL_META}
+_LOOKUP: dict[str, str] = {name.casefold(): name for name in SKILL_META}
 
 
 def verdict_for(effort_weeks: int, demand: str) -> str:
@@ -202,7 +202,7 @@ def verdict_for(effort_weeks: int, demand: str) -> str:
     return VERDICT_SKIP
 
 
-def _resolve(skill: str) -> Optional[str]:
+def _resolve(skill: str) -> str | None:
     """Map a skill name or ontology alias to a SKILL_META key, case-insensitively."""
     if not skill or not skill.strip():
         return None
@@ -220,7 +220,7 @@ def _resolve(skill: str) -> Optional[str]:
     return None
 
 
-def effort_vs_chance(skill: str) -> Dict[str, object]:
+def effort_vs_chance(skill: str) -> dict[str, object]:
     """Return the effort-vs-chance card for one skill.
 
     Lookup is case-insensitive and understands ontology aliases
@@ -248,7 +248,7 @@ def effort_vs_chance(skill: str) -> Dict[str, object]:
     }
 
 
-def rank_missing_skills(skills: Iterable[str]) -> List[Dict[str, object]]:
+def rank_missing_skills(skills: Iterable[str]) -> list[dict[str, object]]:
     """Build effort-vs-chance cards for missing skills, quick wins first.
 
     Sort key: verdict (Quick win, Worth it, Worth it if relevant, Nice to have,

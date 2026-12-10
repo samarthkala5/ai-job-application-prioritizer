@@ -1,16 +1,19 @@
+from __future__ import annotations
+
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-import pandas as pd
+
 import numpy as np
-from sklearn.metrics import ndcg_score
+import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics import ndcg_score
 from sklearn.metrics.pairwise import cosine_similarity
 
 # Add root to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from jobfeed.schema import JobPosting
 from backend.matching.pipeline import analyze
 from experiments.generate_pool import SAMPLE_RESUMES
 from jobfeed.funnel import WEIGHTS, score_jobs
@@ -32,19 +35,22 @@ SENSITIVITY_WEIGHTS = [
     ("skill+sem only 0.50/0.50/0.00/0.00", (0.50, 0.50, 0.00, 0.00)),
 ]
 
-def _percentile_rank(scores):
+
+def _percentile_rank(scores: Sequence[float] | np.ndarray) -> list[float]:
     if len(scores) == 0:
         return []
     order = np.argsort(np.argsort(scores))
     return (order / (len(scores) - 1)).tolist() if len(scores) > 1 else [1.0]
 
-def calculate_p12(y_true, y_pred, k=12):
+
+def calculate_p12(y_true: np.ndarray, y_pred: np.ndarray, k: int = 12) -> float:
     """Calculate Precision@k (relevance >= 2)"""
     sorted_indices = np.argsort(y_pred)[::-1]
     top_k_labels = y_true[sorted_indices][:k]
     return np.sum(top_k_labels >= 2) / k
 
-def tier_sort_score(tier, hybrid):
+
+def tier_sort_score(tier: int, hybrid: float) -> float:
     """Single sortable score equal to sorting by (tier asc, hybrid desc).
 
     hybrid must be in [0, 1]. (4 - tier) maps Tier 1/2/3 to 3/2/1, and the
@@ -52,14 +58,20 @@ def tier_sort_score(tier, hybrid):
     """
     return (4 - int(tier)) + float(hybrid)
 
-def weighted_score(components, weights):
+
+def weighted_score(components: Sequence[float], weights: Sequence[float]) -> float:
     """Weighted sum of (skill_overlap, semantic, experience, title) components."""
     return float(np.dot(np.asarray(components, dtype=float), np.asarray(weights, dtype=float)))
 
-def tier_crosstab(tiers, labels):
+
+def tier_crosstab(tiers: Sequence[int], labels: Sequence[int]) -> pd.DataFrame:
     """Count table of tier (rows 1-3) vs label (columns 0-3), with row totals and mean label."""
-    df = pd.DataFrame({"tier": np.asarray(tiers, dtype=int), "label": np.asarray(labels, dtype=int)})
-    table = pd.crosstab(df["tier"], df["label"]).reindex(index=[1, 2, 3], columns=[0, 1, 2, 3], fill_value=0)
+    df = pd.DataFrame(
+        {"tier": np.asarray(tiers, dtype=int), "label": np.asarray(labels, dtype=int)}
+    )
+    table = pd.crosstab(df["tier"], df["label"]).reindex(
+        index=[1, 2, 3], columns=[0, 1, 2, 3], fill_value=0
+    )
     table.columns = [f"label {c}" for c in table.columns]
     table["n"] = table.sum(axis=1)
     means = df.groupby("tier")["label"].mean().reindex([1, 2, 3])
@@ -67,24 +79,28 @@ def tier_crosstab(tiers, labels):
     table.index = [f"Tier {t}" for t in table.index]
     return table
 
-def main():
+
+def main() -> None:
     pool_path = Path("data/pool_to_label.csv")
     labels_path = Path("data/labels.csv")
     snapshot_path = Path("data/live/snapshot_latest.json")
 
     if not pool_path.exists() or not labels_path.exists() or not snapshot_path.exists():
-        print("Error: Missing one of data/pool_to_label.csv, data/labels.csv, or data/live/snapshot_latest.json")
+        print(
+            "Error: Missing one of data/pool_to_label.csv, data/labels.csv, "
+            "or data/live/snapshot_latest.json"
+        )
         return
 
     # 1. Load Data
     pool_df = pd.read_csv(pool_path)
     labels_df = pd.read_csv(labels_path)
-    
+
     # Attach labels by row index (since ChatGPT preserved the CSV order)
     pool_df["label"] = labels_df["label"].values
     merged = pool_df.dropna(subset=["label"]).copy()
 
-    with open(snapshot_path, "r", encoding="utf-8") as f:
+    with open(snapshot_path, encoding="utf-8") as f:
         raw_data = json.load(f)
     all_jobs_dict = {j["id"]: j for j in raw_data}
 
@@ -116,18 +132,20 @@ def main():
         for jid in job_ids:
             if jid in all_jobs_dict:
                 job_data = all_jobs_dict[jid]
-                pipeline_jobs.append({
-                    "id": job_data["id"],
-                    "title": job_data["title"],
-                    "description": job_data["description_text"]
-                })
-        
+                pipeline_jobs.append(
+                    {
+                        "id": job_data["id"],
+                        "title": job_data["title"],
+                        "description": job_data["description_text"],
+                    }
+                )
+
         # Run the pipeline to get semantic scores and coverage
         analyses = analyze(resume_text, pipeline_jobs, chunked=True)
-        
+
         # Map the results back to the original order
         analysis_dict = {a.job_id: a for a in analyses}
-        
+
         y_sem = []
         y_cov = []
         for jid in job_ids:
@@ -145,7 +163,9 @@ def main():
         # Calculate Fusion (Percentile Rank)
         sem_ranks = _percentile_rank(y_sem)
         cov_ranks = _percentile_rank(y_cov)
-        y_fusion = np.array([(s + c)/2.0 if c > 0 else s for s, c in zip(sem_ranks, cov_ranks)])
+        y_fusion = np.array(
+            [(s + c) / 2.0 if c > 0 else s for s, c in zip(sem_ranks, cov_ranks, strict=True)]
+        )
 
         ndcg_sem = ndcg_score([y_true], [y_sem], k=10)
         p12_sem = calculate_p12(y_true, y_sem, k=12)
@@ -163,15 +183,21 @@ def main():
             if sj:
                 y_hyb.append(sj["hybrid_score"])
                 y_tier.append(sj["tier"])
-                comps.append((sj["skill_overlap"], sj["semantic_score"],
-                              sj["experience_alignment"], sj["title_match"]))
+                comps.append(
+                    (
+                        sj["skill_overlap"],
+                        sj["semantic_score"],
+                        sj["experience_alignment"],
+                        sj["title_match"],
+                    )
+                )
             else:
                 y_hyb.append(0.0)
                 y_tier.append(3)
                 comps.append((0.0, 0.0, 0.0, 0.0))
         y_hyb = np.array(y_hyb)
         y_tier = np.array(y_tier)
-        y_hyb_tier = np.array([tier_sort_score(t, h) for t, h in zip(y_tier, y_hyb)])
+        y_hyb_tier = np.array([tier_sort_score(t, h) for t, h in zip(y_tier, y_hyb, strict=True)])
 
         ndcg_hyb = ndcg_score([y_true], [y_hyb], k=10)
         p12_hyb = calculate_p12(y_true, y_hyb, k=12)
@@ -179,61 +205,78 @@ def main():
         p12_hyb_tier = calculate_p12(y_true, y_hyb_tier, k=12)
 
         persona = resume_name.replace(" Resume", "")
-        for jid, lab, tier, comp in zip(job_ids, y_true, y_tier, comps):
-            pair_rows.append({"Resume": persona, "job_id": jid, "label": int(lab),
-                              "tier": int(tier), "components": comp})
+        for jid, lab, tier, comp in zip(job_ids, y_true, y_tier, comps, strict=True):
+            pair_rows.append(
+                {
+                    "Resume": persona,
+                    "job_id": jid,
+                    "label": int(lab),
+                    "tier": int(tier),
+                    "components": comp,
+                }
+            )
 
-        results.append({
-            "Resume": resume_name.replace(" Resume", ""),
-            "N@10 (TF-IDF)": round(ndcg_tfidf, 3),
-            "N@10 (Sem)": round(ndcg_sem, 3),
-            "N@10 (Fusion)": round(ndcg_fusion, 3),
-            "N@10 (Hybrid)": round(ndcg_hyb, 3),
-            "N@10 (Hybrid+Tier)": round(ndcg_hyb_tier, 3),
-            "P@12 (TF-IDF)": round(p12_tfidf, 3),
-            "P@12 (Sem)": round(p12_sem, 3),
-            "P@12 (Fusion)": round(p12_fusion, 3),
-            "P@12 (Hybrid)": round(p12_hyb, 3),
-            "P@12 (Hybrid+Tier)": round(p12_hyb_tier, 3),
-        })
+        results.append(
+            {
+                "Resume": resume_name.replace(" Resume", ""),
+                "N@10 (TF-IDF)": round(ndcg_tfidf, 3),
+                "N@10 (Sem)": round(ndcg_sem, 3),
+                "N@10 (Fusion)": round(ndcg_fusion, 3),
+                "N@10 (Hybrid)": round(ndcg_hyb, 3),
+                "N@10 (Hybrid+Tier)": round(ndcg_hyb_tier, 3),
+                "P@12 (TF-IDF)": round(p12_tfidf, 3),
+                "P@12 (Sem)": round(p12_sem, 3),
+                "P@12 (Fusion)": round(p12_fusion, 3),
+                "P@12 (Hybrid)": round(p12_hyb, 3),
+                "P@12 (Hybrid+Tier)": round(p12_hyb_tier, 3),
+            }
+        )
 
     # 3. Format Results
     df_results = pd.DataFrame(results)
-    
-    print("\n" + "="*80)
+
+    print("\n" + "=" * 80)
     print(" POOLED EVALUATION RESULTS (LLM-Assisted Labels, n=150 pairs)")
-    print("="*80)
+    print("=" * 80)
     print(df_results.to_string(index=False))
-    
-    print("\n" + "="*80)
+
+    print("\n" + "=" * 80)
     print(" MACRO AVERAGES (What goes on your slide)")
-    print("="*80)
+    print("=" * 80)
     means = df_results.drop("Resume", axis=1).mean().round(3)
     print(means.to_string())
 
     if means["N@10 (Hybrid+Tier)"] < NDCG_WARN_THRESHOLD:
-        print(f"\nWARNING: NDCG@10 below {NDCG_WARN_THRESHOLD:.2f} for Hybrid+Tier "
-              f"({means['N@10 (Hybrid+Tier)']:.3f}).")
-        print("Suggestion: check the tier rule first (it overrides the score), then the "
-              "experience and title terms; compare against the Semantic column.")
+        print(
+            f"\nWARNING: NDCG@10 below {NDCG_WARN_THRESHOLD:.2f} for Hybrid+Tier "
+            f"({means['N@10 (Hybrid+Tier)']:.3f})."
+        )
+        print(
+            "Suggestion: check the tier rule first (it overrides the score), then the "
+            "experience and title terms; compare against the Semantic column."
+        )
     else:
-        print(f"\nNDCG@10 check: Hybrid+Tier {means['N@10 (Hybrid+Tier)']:.3f} "
-              f">= {NDCG_WARN_THRESHOLD:.2f}, no warning.")
+        print(
+            f"\nNDCG@10 check: Hybrid+Tier {means['N@10 (Hybrid+Tier)']:.3f} "
+            f">= {NDCG_WARN_THRESHOLD:.2f}, no warning."
+        )
 
     # 4. Tier validity over the 150 pooled pairs
     pairs = pd.DataFrame(pair_rows)
-    print("\n" + "="*80)
+    print("\n" + "=" * 80)
     print(" TIER DISTRIBUTION (all pooled pairs, no filters)")
-    print("="*80)
+    print("=" * 80)
     dist = pd.crosstab(pairs["Resume"], pairs["tier"]).reindex(columns=[1, 2, 3], fill_value=0)
-    dist = dist.reindex([r.replace(" Resume", "") for r in SAMPLE_RESUMES if r.replace(" Resume", "") in dist.index])
+    dist = dist.reindex(
+        [r.replace(" Resume", "") for r in SAMPLE_RESUMES if r.replace(" Resume", "") in dist.index]
+    )
     dist.columns = [f"Tier {c}" for c in dist.columns]
     dist.loc["All"] = dist.sum()
     print(dist.to_string())
 
-    print("\n" + "="*80)
+    print("\n" + "=" * 80)
     print(" TIER vs LABEL (validity check: mean label should fall from Tier 1 to Tier 3)")
-    print("="*80)
+    print("=" * 80)
     xtab = tier_crosstab(pairs["tier"], pairs["label"])
     print(xtab.to_string())
     m = xtab["mean label"]
@@ -246,39 +289,50 @@ def main():
         print(f"  - {g['Resume']}: {g['job_id']}")
 
     # 5. Weight sensitivity (diagnostic only)
-    print("\n" + "="*80)
+    print("\n" + "=" * 80)
     print(" WEIGHT SENSITIVITY (DIAGNOSTIC ONLY, NOT A NEW CONFIGURATION)")
-    print("="*80)
+    print("=" * 80)
     print("Weights tuned on the same 150 labels used for evaluation would be overfit.")
     print(f"funnel.WEIGHTS in use: {WEIGHTS}")
     sens_rows = []
     for name, w in SENSITIVITY_WEIGHTS:
         n_h, n_t, p_h, p_t = [], [], [], []
-        for persona, grp in pairs.groupby("Resume", sort=False):
+        for _persona, grp in pairs.groupby("Resume", sort=False):
             yt = grp["label"].values
             sc = np.array([weighted_score(c, w) for c in grp["components"]])
-            st = np.array([tier_sort_score(t, h) for t, h in zip(grp["tier"], sc)])
+            st = np.array([tier_sort_score(t, h) for t, h in zip(grp["tier"], sc, strict=True)])
             n_h.append(ndcg_score([yt], [sc], k=10))
             n_t.append(ndcg_score([yt], [st], k=10))
             p_h.append(calculate_p12(yt, sc, k=12))
             p_t.append(calculate_p12(yt, st, k=12))
-        sens_rows.append({"weights (skill/sem/exp/title)": name,
-                          "N@10 Hybrid": round(np.mean(n_h), 3),
-                          "N@10 Hybrid+Tier": round(np.mean(n_t), 3),
-                          "P@12 Hybrid": round(np.mean(p_h), 3),
-                          "P@12 Hybrid+Tier": round(np.mean(p_t), 3)})
+        sens_rows.append(
+            {
+                "weights (skill/sem/exp/title)": name,
+                "N@10 Hybrid": round(np.mean(n_h), 3),
+                "N@10 Hybrid+Tier": round(np.mean(n_t), 3),
+                "P@12 Hybrid": round(np.mean(p_h), 3),
+                "P@12 Hybrid+Tier": round(np.mean(p_t), 3),
+            }
+        )
     print(pd.DataFrame(sens_rows).to_string(index=False))
 
     # Save for reproducibility
     Path("results").mkdir(exist_ok=True)
     df_results.to_csv("results/pooled_eval_results.csv", index=False)
     print("\nSaved to results/pooled_eval_results.csv")
-    tier_out = pairs.groupby(["Resume", "tier"]).agg(
-        n=("label", "size"), mean_label=("label", "mean"),
-        n_label3=("label", lambda x: int((x == 3).sum()))).reset_index()
+    tier_out = (
+        pairs.groupby(["Resume", "tier"])
+        .agg(
+            n=("label", "size"),
+            mean_label=("label", "mean"),
+            n_label3=("label", lambda x: int((x == 3).sum())),
+        )
+        .reset_index()
+    )
     tier_out["mean_label"] = tier_out["mean_label"].round(3)
     tier_out.to_csv("results/tier_distribution.csv", index=False)
     print("Saved to results/tier_distribution.csv")
+
 
 if __name__ == "__main__":
     main()

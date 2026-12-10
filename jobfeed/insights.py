@@ -8,7 +8,8 @@ its output (or the feed) and turn it into numbers a job seeker can act on.
 from __future__ import annotations
 
 import re
-from typing import Any, Iterable
+from collections.abc import Iterable
+from typing import Any
 
 import numpy as np
 
@@ -17,7 +18,9 @@ import numpy as np
 MINUTES_PER_POSTING = 4
 
 
-def time_saved(scanned: int, shortlisted: int, minutes_per_posting: int = MINUTES_PER_POSTING) -> dict:
+def time_saved(
+    scanned: int, shortlisted: int, minutes_per_posting: int = MINUTES_PER_POSTING
+) -> dict:
     """Reading time the shortlist saves, at an assumed minutes-per-posting."""
     scanned = max(0, int(scanned or 0))
     shortlisted = max(0, min(int(shortlisted or 0), scanned))
@@ -68,14 +71,23 @@ def skill_payoff(results: Iterable[dict], limit: int = 6) -> list[dict]:
     for entry in stats.values():
         meta = effort_vs_chance(entry["skill"])
         weeks = meta.get("effort_weeks") if isinstance(meta, dict) else None
-        rows.append({
-            **entry,
-            "effort_weeks": weeks,
-            "demand": meta.get("demand") if isinstance(meta, dict) else None,
-            "verdict": meta.get("verdict") if isinstance(meta, dict) else None,
-            "estimated": bool(meta.get("estimated")) if isinstance(meta, dict) else True,
-        })
-    rows.sort(key=lambda r: (-r["upgrades"], -r["jobs"], r["effort_weeks"] if r["effort_weeks"] else 99, r["skill"]))
+        rows.append(
+            {
+                **entry,
+                "effort_weeks": weeks,
+                "demand": meta.get("demand") if isinstance(meta, dict) else None,
+                "verdict": meta.get("verdict") if isinstance(meta, dict) else None,
+                "estimated": bool(meta.get("estimated")) if isinstance(meta, dict) else True,
+            }
+        )
+    rows.sort(
+        key=lambda r: (
+            -r["upgrades"],
+            -r["jobs"],
+            r["effort_weeks"] if r["effort_weeks"] else 99,
+            r["skill"],
+        )
+    )
     return rows[:limit]
 
 
@@ -128,17 +140,21 @@ def rank_by_meaning(resume_text: str, jobs: list[Any], k: int = 10) -> list[dict
     for i in order:
         job = jobs[int(i)]
         s = float(scores[i])
-        out.append({
-            "id": _field(job, "id"),
-            "title": _field(job, "title"),
-            "company": _field(job, "company") or "Company not listed",
-            "url": _field(job, "url"),
-            "source": _field(job, "source"),
-            "location": _field(job, "location_text"),
-            "employment_type": _field(job, "employment_type"),
-            "score": round(s, 4),
-            "meaning": round(float(meaning[i]), 4),
-            "title_match": round(float(title[i]), 4),
-            "fit": "Strong match" if s >= 0.45 else ("Possible match" if s >= 0.32 else "Stretch"),
-        })
+        out.append(
+            {
+                "id": _field(job, "id"),
+                "title": _field(job, "title"),
+                "company": _field(job, "company") or "Company not listed",
+                "url": _field(job, "url"),
+                "source": _field(job, "source"),
+                "location": _field(job, "location_text"),
+                "employment_type": _field(job, "employment_type"),
+                "score": round(s, 4),
+                "meaning": round(float(meaning[i]), 4),
+                "title_match": round(float(title[i]), 4),
+                "fit": "Strong match"
+                if s >= 0.45
+                else ("Possible match" if s >= 0.32 else "Stretch"),
+            }
+        )
     return out

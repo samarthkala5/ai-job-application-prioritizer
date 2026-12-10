@@ -19,8 +19,13 @@ def test_time_saved_handles_odd_input():
 
 
 def _job(matched, missing, tier, exp=1.0):
-    return {"matched_skills": matched, "missing_skills": missing, "tier": tier,
-            "n_required": len(matched) + len(missing), "experience_alignment": exp}
+    return {
+        "matched_skills": matched,
+        "missing_skills": missing,
+        "tier": tier,
+        "n_required": len(matched) + len(missing),
+        "experience_alignment": exp,
+    }
 
 
 def test_skill_payoff_ranks_the_skill_that_moves_most_jobs_up():

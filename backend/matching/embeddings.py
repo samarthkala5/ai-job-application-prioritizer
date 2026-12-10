@@ -8,11 +8,8 @@ IMPORTANT: This module loads the model once and reuses it. Do NOT reload for eve
 
 from __future__ import annotations
 
-from typing import List
-
 import numpy as np
 from sentence_transformers import SentenceTransformer
-
 
 # Load model once at module level - reusable across comparisons
 # all-MiniLM-L6-v2 produces 384-dimensional embeddings
@@ -36,7 +33,7 @@ def _get_model() -> SentenceTransformer:
     return _model
 
 
-def embed_text(text: str) -> List[float]:
+def embed_text(text: str) -> list[float]:
     """Encode a single text string into an embedding vector.
 
     Args:
@@ -57,7 +54,7 @@ def embed_text(text: str) -> List[float]:
     return embedding.tolist()
 
 
-def embed_texts(texts: List[str]) -> List[List[float]]:
+def embed_texts(texts: list[str]) -> list[list[float]]:
     """Encode multiple text strings into embedding vectors.
 
     Args:
@@ -104,9 +101,7 @@ def count_wordpieces(text: str) -> int:
     return len(_get_model().tokenizer(text, add_special_tokens=False)["input_ids"])
 
 
-def embed_long_text(
-    text: str, window_words: int = 128, stride_words: int = 64
-) -> List[float]:
+def embed_long_text(text: str, window_words: int = 128, stride_words: int = 64) -> list[float]:
     """Encode long text by splitting into overlapping windows and averaging embeddings.
 
     This handles text that exceeds the model's 256 word-piece limit by chunking

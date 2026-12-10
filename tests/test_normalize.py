@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import pytest
-
 from jobfeed.normalize import clean_html, is_english
 
 

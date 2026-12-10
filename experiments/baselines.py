@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-from typing import List
-
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 
-def rank_jobs_tfidf(resume_text: str, job_descriptions: List[str]) -> List[float]:
+def rank_jobs_tfidf(resume_text: str, job_descriptions: list[str]) -> list[float]:
     """Rank jobs using TF-IDF cosine similarity.
 
     Fits the vectorizer ONLY on the job descriptions, transforms the resume,
@@ -46,11 +44,16 @@ def rank_jobs_tfidf(resume_text: str, job_descriptions: List[str]) -> List[float
 
 if __name__ == "__main__":
     # Mock data to demonstrate the baseline
-    resume = "Python developer with machine learning experience. Skills: Python, SQL, Docker, AWS, PyTorch."
+    resume = (
+        "Python developer with machine learning experience. "
+        "Skills: Python, SQL, Docker, AWS, PyTorch."
+    )
 
     job_descriptions = [
-        "We are hiring a Python developer with Django and PostgreSQL experience. Must know REST APIs and AWS.",
-        "Looking for an ML engineer with PyTorch, TensorFlow, and scikit-learn expertise. NLP experience preferred.",
+        "We are hiring a Python developer with Django and PostgreSQL experience. "
+        "Must know REST APIs and AWS.",
+        "Looking for an ML engineer with PyTorch, TensorFlow, and scikit-learn expertise. "
+        "NLP experience preferred.",
         "Seeking a data analyst with SQL, Excel, Tableau, and Python Pandas skills.",
         "Hiring an embedded engineer with C++, RTOS, and microcontroller experience.",
         "Backend engineer needed with Node.js, MongoDB, Docker, and Kubernetes experience.",
@@ -67,5 +70,9 @@ if __name__ == "__main__":
     # Rank by score descending
     ranked = sorted(enumerate(scores), key=lambda x: x[1], reverse=True)
     for rank, (idx, score) in enumerate(ranked, start=1):
-        title = job_descriptions[idx][:60] + "..." if len(job_descriptions[idx]) > 60 else job_descriptions[idx]
+        title = (
+            job_descriptions[idx][:60] + "..."
+            if len(job_descriptions[idx]) > 60
+            else job_descriptions[idx]
+        )
         print(f"{rank:<5} {score:.4f}   {title}")

@@ -12,27 +12,61 @@ import jobfeed.live_fetcher as lf
 from jobfeed.schema import JobPosting
 
 
-def _job(source: str, n: int, title: str | None = None, company: str | None = None,
-         description: str | None = None, fetched_at: str = "2026-12-08T10:00:00+00:00") -> JobPosting:
+def _job(
+    source: str,
+    n: int,
+    title: str | None = None,
+    company: str | None = None,
+    description: str | None = None,
+    fetched_at: str = "2026-12-08T10:00:00+00:00",
+) -> JobPosting:
     """Build a JobPosting with distinct text so dedupe keeps it."""
-    words = ["python", "react", "kubernetes", "sales", "nursing", "finance", "design",
-             "rust", "marketing", "biology", "logistics", "legal"]
-    desc = description if description is not None else (
-        f"{words[n % len(words)]} {source} role number {n} " + " ".join(
-            f"{w}{n}{source}" for w in words)
+    words = [
+        "python",
+        "react",
+        "kubernetes",
+        "sales",
+        "nursing",
+        "finance",
+        "design",
+        "rust",
+        "marketing",
+        "biology",
+        "logistics",
+        "legal",
+    ]
+    desc = (
+        description
+        if description is not None
+        else (
+            f"{words[n % len(words)]} {source} role number {n} "
+            + " ".join(f"{w}{n}{source}" for w in words)
+        )
     )
     return JobPosting(
-        id=f"{source}:{n}", source=source, title=title or f"{source} job {n}",
-        company=company or f"{source} co {n}", location_text="Remote", remote=True,
-        country_hint="", description_text=desc, description_is_truncated=False,
-        url=f"https://example.com/{source}/{n}", apply_url="", posted_at="",
-        fetched_at=fetched_at, employment_type="", salary="", content_hash="",
+        id=f"{source}:{n}",
+        source=source,
+        title=title or f"{source} job {n}",
+        company=company or f"{source} co {n}",
+        location_text="Remote",
+        remote=True,
+        country_hint="",
+        description_text=desc,
+        description_is_truncated=False,
+        url=f"https://example.com/{source}/{n}",
+        apply_url="",
+        posted_at="",
+        fetched_at=fetched_at,
+        employment_type="",
+        salary="",
+        content_hash="",
         attribution_text=f"{source} - x",
     )
 
 
-def _make_adapter(name: str, jobs: list[JobPosting] | None = None, delay: float = 0.0,
-                  raises: bool = False):
+def _make_adapter(
+    name: str, jobs: list[JobPosting] | None = None, delay: float = 0.0, raises: bool = False
+):
     """Return a fake adapter class with the given behaviour."""
 
     class FakeAdapter:
@@ -63,9 +97,11 @@ def _write_snapshot(path: Path, jobs: list[JobPosting]) -> Path:
 
 
 def test_both_sources_succeed(monkeypatch, tmp_path) -> None:
-    _patch(monkeypatch,
-           _make_adapter("arbeitnow", [_job("arbeitnow", i) for i in range(3)]),
-           _make_adapter("remotive", [_job("remotive", i) for i in range(2)]))
+    _patch(
+        monkeypatch,
+        _make_adapter("arbeitnow", [_job("arbeitnow", i) for i in range(3)]),
+        _make_adapter("remotive", [_job("remotive", i) for i in range(2)]),
+    )
     feed = lf.fetch_live_jobs(timeout=2.0, snapshot_path=tmp_path / "none.json")
     assert feed.source == "live"
     assert feed.warning is None
@@ -76,9 +112,11 @@ def test_both_sources_succeed(monkeypatch, tmp_path) -> None:
 
 
 def test_one_source_fails_soft_warning(monkeypatch, tmp_path) -> None:
-    _patch(monkeypatch,
-           _make_adapter("arbeitnow", [_job("arbeitnow", i) for i in range(3)]),
-           _make_adapter("remotive", []))
+    _patch(
+        monkeypatch,
+        _make_adapter("arbeitnow", [_job("arbeitnow", i) for i in range(3)]),
+        _make_adapter("remotive", []),
+    )
     feed = lf.fetch_live_jobs(timeout=2.0, snapshot_path=tmp_path / "none.json")
     assert feed.source == "live"
     assert len(feed.jobs) == 3
@@ -88,19 +126,24 @@ def test_one_source_fails_soft_warning(monkeypatch, tmp_path) -> None:
 
 
 def test_source_that_raises_counts_as_failed(monkeypatch, tmp_path) -> None:
-    _patch(monkeypatch,
-           _make_adapter("arbeitnow", raises=True),
-           _make_adapter("remotive", [_job("remotive", 1)]))
+    _patch(
+        monkeypatch,
+        _make_adapter("arbeitnow", raises=True),
+        _make_adapter("remotive", [_job("remotive", 1)]),
+    )
     feed = lf.fetch_live_jobs(timeout=2.0, snapshot_path=tmp_path / "none.json")
     assert feed.source == "live"
     assert "Arbeitnow" in (feed.warning or "")
 
 
 def test_both_fail_uses_snapshot(monkeypatch, tmp_path) -> None:
-    snap = _write_snapshot(tmp_path / "snap.json", [
-        _job("arbeitnow", 1, fetched_at="2026-12-06T22:29:59.9+00:00"),
-        _job("remotive", 2, fetched_at="2026-12-06T22:30:00.8+00:00"),
-    ])
+    snap = _write_snapshot(
+        tmp_path / "snap.json",
+        [
+            _job("arbeitnow", 1, fetched_at="2026-12-06T22:29:59.9+00:00"),
+            _job("remotive", 2, fetched_at="2026-12-06T22:30:00.8+00:00"),
+        ],
+    )
     _patch(monkeypatch, _make_adapter("arbeitnow", []), _make_adapter("remotive", []))
     feed = lf.fetch_live_jobs(timeout=2.0, snapshot_path=snap)
     assert feed.source == "snapshot"
@@ -144,9 +187,11 @@ def test_snapshot_corrupt_returns_empty(monkeypatch, tmp_path) -> None:
 
 
 def test_slow_source_exceeding_timeout_is_failed(monkeypatch, tmp_path) -> None:
-    _patch(monkeypatch,
-           _make_adapter("arbeitnow", [_job("arbeitnow", 1)]),
-           _make_adapter("remotive", [_job("remotive", 1)], delay=3.0))
+    _patch(
+        monkeypatch,
+        _make_adapter("arbeitnow", [_job("arbeitnow", 1)]),
+        _make_adapter("remotive", [_job("remotive", 1)], delay=3.0),
+    )
     t0 = time.perf_counter()
     feed = lf.fetch_live_jobs(timeout=0.5, snapshot_path=tmp_path / "none.json")
     elapsed = time.perf_counter() - t0
@@ -158,9 +203,11 @@ def test_slow_source_exceeding_timeout_is_failed(monkeypatch, tmp_path) -> None:
 
 def test_both_slow_falls_back_within_budget(monkeypatch, tmp_path) -> None:
     snap = _write_snapshot(tmp_path / "snap.json", [_job("arbeitnow", 1)])
-    _patch(monkeypatch,
-           _make_adapter("arbeitnow", [_job("arbeitnow", 1)], delay=3.0),
-           _make_adapter("remotive", [_job("remotive", 1)], delay=3.0))
+    _patch(
+        monkeypatch,
+        _make_adapter("arbeitnow", [_job("arbeitnow", 1)], delay=3.0),
+        _make_adapter("remotive", [_job("remotive", 1)], delay=3.0),
+    )
     t0 = time.perf_counter()
     feed = lf.fetch_live_jobs(timeout=0.5, snapshot_path=snap)
     assert time.perf_counter() - t0 < 1.5
@@ -168,9 +215,11 @@ def test_both_slow_falls_back_within_budget(monkeypatch, tmp_path) -> None:
 
 
 def test_fetches_run_in_parallel(monkeypatch, tmp_path) -> None:
-    _patch(monkeypatch,
-           _make_adapter("arbeitnow", [_job("arbeitnow", 1)], delay=1.0),
-           _make_adapter("remotive", [_job("remotive", 1)], delay=1.0))
+    _patch(
+        monkeypatch,
+        _make_adapter("arbeitnow", [_job("arbeitnow", 1)], delay=1.0),
+        _make_adapter("remotive", [_job("remotive", 1)], delay=1.0),
+    )
     t0 = time.perf_counter()
     feed = lf.fetch_live_jobs(timeout=3.0, snapshot_path=tmp_path / "none.json")
     elapsed = time.perf_counter() - t0
@@ -181,9 +230,11 @@ def test_fetches_run_in_parallel(monkeypatch, tmp_path) -> None:
 def test_dedupe_applied(monkeypatch, tmp_path) -> None:
     dup_a = _job("arbeitnow", 1, title="Data Engineer", company="Acme GmbH")
     dup_b = _job("remotive", 1, title="Data Engineer", company="Acme GmbH")
-    _patch(monkeypatch,
-           _make_adapter("arbeitnow", [dup_a, _job("arbeitnow", 2)]),
-           _make_adapter("remotive", [dup_b]))
+    _patch(
+        monkeypatch,
+        _make_adapter("arbeitnow", [dup_a, _job("arbeitnow", 2)]),
+        _make_adapter("remotive", [dup_b]),
+    )
     feed = lf.fetch_live_jobs(timeout=2.0, snapshot_path=tmp_path / "none.json")
     assert feed.per_source == {"arbeitnow": 2, "remotive": 1}
     assert len(feed.jobs) == 2
@@ -196,6 +247,7 @@ def test_adapter_timeout_shortened(monkeypatch) -> None:
     assert all(a._TIMEOUT_SECONDS == 2.0 for a in adapters)
     # Class attribute untouched for other callers.
     from jobfeed.sources.arbeitnow import ArbeitnowAdapter
+
     assert ArbeitnowAdapter._TIMEOUT_SECONDS == 10
 
 

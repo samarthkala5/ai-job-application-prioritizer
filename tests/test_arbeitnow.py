@@ -4,25 +4,24 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
+from jobfeed.schema import JobPosting
 from jobfeed.sources.arbeitnow import (
     COMPANY_NOT_LISTED,
     ArbeitnowAdapter,
     clean_company_name,
     looks_like_role_title,
 )
-from jobfeed.schema import JobPosting
-
 
 FIXTURE_PATH = Path(__file__).parent / "fixtures" / "arbeitnow.json"
 
 
 def load_fixture() -> dict:
     """Load the Arbeitnow fixture data."""
-    with open(FIXTURE_PATH, "r", encoding="utf-8") as f:
+    with open(FIXTURE_PATH, encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -98,6 +97,7 @@ def test_arbeitnow_adapter_returns_empty_on_network_error() -> None:
 
     with patch("jobfeed.sources.arbeitnow.urlopen") as mock_urlopen:
         from urllib.error import URLError
+
         mock_urlopen.side_effect = URLError("Connection failed")
 
         results = adapter.fetch(max_items=10)
@@ -134,14 +134,24 @@ def test_arbeitnow_strip_html() -> None:
     assert adapter._strip_html(None) == ""
     assert adapter._strip_html("<div><span>Nested</span></div>") == "Nested"
 
+
 # ---------------------------------------------------------------------------
 # Company field that is really a job title (seen live on 8 Dec 2026)
 # ---------------------------------------------------------------------------
-def _item(company: str, title: str = "Computer Vision Engineer", desc: str = "<p>Build things.</p>") -> dict:
+def _item(
+    company: str, title: str = "Computer Vision Engineer", desc: str = "<p>Build things.</p>"
+) -> dict:
     return {
-        "slug": "cv-engineer-1", "company_name": company, "title": title,
-        "description": desc, "remote": False, "url": "https://www.arbeitnow.fr/jobs/x",
-        "tags": [], "job_types": [], "location": "Paris", "created_at": 1765152000,
+        "slug": "cv-engineer-1",
+        "company_name": company,
+        "title": title,
+        "description": desc,
+        "remote": False,
+        "url": "https://www.arbeitnow.fr/jobs/x",
+        "tags": [],
+        "job_types": [],
+        "location": "Paris",
+        "created_at": 1765152000,
     }
 
 
@@ -165,21 +175,35 @@ def test_company_equal_to_title_falls_back() -> None:
     assert clean_company_name("Data Wizard", "Data Wizard", "") == COMPANY_NOT_LISTED
 
 
-@pytest.mark.parametrize("company", [
-    "TechCorp GmbH", "Salland Engineering", "Unique Engineering",
-    "Quantum-Systems GmbH", "Fluence International, Inc.", "Mistral.ai",
-    "Developer Tools Ltd", "Engineering Partners AG", "",
-])
+@pytest.mark.parametrize(
+    "company",
+    [
+        "TechCorp GmbH",
+        "Salland Engineering",
+        "Unique Engineering",
+        "Quantum-Systems GmbH",
+        "Fluence International, Inc.",
+        "Mistral.ai",
+        "Developer Tools Ltd",
+        "Engineering Partners AG",
+        "",
+    ],
+)
 def test_real_company_names_kept(company: str) -> None:
     assert looks_like_role_title(company, "Software Engineer") is False
     assert clean_company_name(company, "Software Engineer", "About Us Foo is x") == company
 
 
-@pytest.mark.parametrize("company", [
-    "Signal Processing Engineer (RF Processing & Analytics)",
-    "Senior Developer", "Data Analyst", "Werkstudent Marketing",
-    "Projektmanager (m/w/d)",
-])
+@pytest.mark.parametrize(
+    "company",
+    [
+        "Signal Processing Engineer (RF Processing & Analytics)",
+        "Senior Developer",
+        "Data Analyst",
+        "Werkstudent Marketing",
+        "Projektmanager (m/w/d)",
+    ],
+)
 def test_role_like_company_names_flagged(company: str) -> None:
     assert looks_like_role_title(company, "") is True
 

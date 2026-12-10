@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Union, BinaryIO
+from typing import BinaryIO
 
 import docx
 
@@ -14,7 +14,7 @@ class DOCXParser:
     def __init__(self) -> None:
         pass
 
-    def extract_text(self, source: Union[str, Path, BinaryIO, bytes]) -> str:
+    def extract_text(self, source: str | Path | BinaryIO | bytes) -> str:
         """Extract text from a DOCX file.
 
         Args:
@@ -41,10 +41,12 @@ class DOCXParser:
             return self._extract_from_document(doc)
         elif isinstance(source, bytes):
             import io
+
             doc = docx.Document(io.BytesIO(source))
             return self._extract_from_document(doc)
         elif hasattr(source, "read"):
             import io
+
             data = source.read()
             if isinstance(data, bytes):
                 doc = docx.Document(io.BytesIO(data))
@@ -64,6 +66,7 @@ class DOCXParser:
             Extracted text as a string.
         """
         import io
+
         doc = docx.Document(io.BytesIO(data))
         return self._extract_from_document(doc)
 
@@ -98,7 +101,7 @@ class DOCXParser:
         return "\n".join(part for part in text_parts if part)
 
 
-def parse_docx(source: Union[str, Path, BinaryIO]) -> str:
+def parse_docx(source: str | Path | BinaryIO) -> str:
     """Convenience function to extract text from a DOCX file.
 
     Args:

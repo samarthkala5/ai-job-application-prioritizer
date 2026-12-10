@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Protocol, List
+from typing import Protocol
 
 from jobfeed.schema import JobPosting
 
@@ -17,7 +17,7 @@ class SourceAdapter(Protocol):
 
     name: str
 
-    def fetch(self, max_items: int) -> List[JobPosting]:
+    def fetch(self, max_items: int) -> list[JobPosting]:
         """Fetch job postings from the source.
 
         Args:

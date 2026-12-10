@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-import numpy as np
-import pytest
-
 # Import from backend
 import sys
 from pathlib import Path
+
+import pytest
+
 sys.path.insert(0, str(Path(__file__).parent.parent / "backend"))
 
 from matching.embeddings import embed_text, embed_texts, get_sentence_embedding_dimension
-from matching.similarity import compute_cosine_similarity, rank_jobs, format_score
+from matching.similarity import compute_cosine_similarity, format_score, rank_jobs
 
 
 # ---------------------------------------------------------------------------
@@ -46,7 +46,7 @@ class TestEmbeddings:
         texts = [
             "First test sentence.",
             "Second test sentence with different words.",
-            "Third sentence here."
+            "Third sentence here.",
         ]
         embeddings = embed_texts(texts)
 
@@ -147,7 +147,7 @@ class TestCosineSimilarity:
         assert format_score(1.0) == "1.00"
         # Clamping
         assert format_score(-0.5) == "0.00"  # clamped to 0
-        assert format_score(1.5) == "1.00"   # clamped to 1
+        assert format_score(1.5) == "1.00"  # clamped to 1
 
 
 # ---------------------------------------------------------------------------
@@ -162,7 +162,7 @@ class TestRanking:
         jobs = [
             "Looking for a Python/Django backend engineer with 3+ years experience.",
             "Seeking a Java Spring developer with microservices expertise.",
-            "Hiring a data analyst with SQL and Tableau skills."
+            "Hiring a data analyst with SQL and Tableau skills.",
         ]
 
         ranked = rank_jobs(resume, jobs)
@@ -170,7 +170,10 @@ class TestRanking:
         assert len(ranked) == 3
         # First job should be most similar (Python/Django mention)
         assert ranked[0]["rank"] == 1
-        assert "Python/Django" in ranked[0]["job_title"] or "backend engineer" in ranked[0]["job_title"]
+        assert (
+            "Python/Django" in ranked[0]["job_title"]
+            or "backend engineer" in ranked[0]["job_title"]
+        )
         # Scores should be in descending order
         assert ranked[0]["semantic_match_score"] >= ranked[1]["semantic_match_score"]
         assert ranked[1]["semantic_match_score"] >= ranked[2]["semantic_match_score"]
@@ -197,7 +200,7 @@ class TestRanking:
         jobs = [
             "DevOps engineer with AWS and Docker experience required.",
             "Frontend developer needed with React and TypeScript skills.",
-            "Backend engineer position - Python, Django, REST APIs."
+            "Backend engineer position - Python, Django, REST APIs.",
         ]
 
         # Run ranking twice
@@ -206,7 +209,7 @@ class TestRanking:
 
         # Results should be identical
         assert len(ranked1) == len(ranked2)
-        for r1, r2 in zip(ranked1, ranked2):
+        for r1, r2 in zip(ranked1, ranked2, strict=True):
             assert r1["rank"] == r2["rank"]
             assert r1["job_title"] == r2["job_title"]
             assert abs(r1["semantic_match_score"] - r2["semantic_match_score"]) < 1e-10
@@ -217,7 +220,7 @@ class TestRanking:
         jobs = [
             "Looking for ML engineer experienced in PyTorch and neural networks.",
             "Seeking a graphic designer with Adobe Photoshop skills.",
-            "Hiring a civil engineer for bridge construction projects."
+            "Hiring a civil engineer for bridge construction projects.",
         ]
 
         ranked = rank_jobs(resume, jobs)

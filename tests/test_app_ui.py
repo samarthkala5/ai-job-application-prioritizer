@@ -43,8 +43,10 @@ def offline_feed(monkeypatch):
     except ImportError:
         live_fetcher = None
     if live_fetcher is not None:
+
         def _no_network(*_a, **_k):
             raise AssertionError("UI test must not fetch live jobs")
+
         monkeypatch.setattr(live_fetcher, "fetch_live_jobs", _no_network)
     yield
 
@@ -76,7 +78,7 @@ def test_page_loads_without_errors():
     # No borrowed logos or testimonials: the proof strip uses our own numbers.
     assert "NDCG@10" in md
     assert "Samarth Kala (U23EC132)" in md and "Guide: Prof. PK Shah." in md
-    assert "https://github.com/gorfadjay4311/ai-job-application-prioritizer" in md
+    assert "https://github.com/samarthkala5/ai-job-application-prioritizer" in md
 
 
 def test_empty_resume_shows_a_message_not_a_traceback():
@@ -176,10 +178,16 @@ def test_old_funnel_output_still_renders():
     """A result without the new tier keys must not break the view."""
     app = _load_app_module()
     old = {
-        "id": "x", "title": "Junior Python Developer", "company": "Acme",
-        "url": "https://example.com/job", "source": "remotive",
-        "priority_score": 0.7, "semantic_score": 0.5, "coverage": 0.8,
-        "matched_skills": ["Python", "SQL"], "missing_skills": ["Docker"],
+        "id": "x",
+        "title": "Junior Python Developer",
+        "company": "Acme",
+        "url": "https://example.com/job",
+        "source": "remotive",
+        "priority_score": 0.7,
+        "semantic_score": 0.5,
+        "coverage": 0.8,
+        "matched_skills": ["Python", "SQL"],
+        "missing_skills": ["Docker"],
     }
     views = app.build_views([old])
     assert views[0]["tier"] in (1, 2, 3)
@@ -192,8 +200,12 @@ def test_old_funnel_output_still_renders():
 
 def test_stats_pipeline_and_tier_bar_helpers():
     app = _load_app_module()
-    feed = {"jobs": [{}] * 181, "source": "live", "fetched_at": "2026-01-05T08:32:00+00:00",
-            "per_source": {"arbeitnow": 120, "remotive": 61}}
+    feed = {
+        "jobs": [{}] * 181,
+        "source": "live",
+        "fetched_at": "2026-01-05T08:32:00+00:00",
+        "per_source": {"arbeitnow": 120, "remotive": 61},
+    }
     stats = app.feed_stats(feed)
     assert stats["count"] == 181 and stats["sources"] == 2 and stats["kind"] == "live jobs"
     strip = app.stats_strip_html(feed)

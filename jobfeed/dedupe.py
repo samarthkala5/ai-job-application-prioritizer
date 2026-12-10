@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
-from typing import List
 
-from jobfeed.schema import JobPosting
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+
+from jobfeed.schema import JobPosting
 
 
 def _normalize_text(text: str) -> str:
@@ -38,11 +38,11 @@ def _merge_attribution(existing: str, new: str) -> str:
         return new
     if not new:
         return existing
-    
+
     # Split by comma and normalize
     existing_sources = [s.strip() for s in existing.split(",")]
     new_sources = [s.strip() for s in new.split(",")]
-    
+
     # Combine unique
     all_sources = []
     seen = set()
@@ -52,11 +52,11 @@ def _merge_attribution(existing: str, new: str) -> str:
         if source_name and source_name not in seen:
             seen.add(source_name)
             all_sources.append(s)
-    
+
     return ", ".join(all_sources)
 
 
-def deduplicate_jobs(jobs: List[JobPosting]) -> List[JobPosting]:
+def deduplicate_jobs(jobs: list[JobPosting]) -> list[JobPosting]:
     """Deduplicate job postings in two passes.
 
     Pass 1 (Exact): Normalize company, title, and location. If two jobs have the
@@ -86,7 +86,7 @@ def deduplicate_jobs(jobs: List[JobPosting]) -> List[JobPosting]:
             exact_groups[key] = []
         exact_groups[key].append(job)
 
-    pass1_results: List[JobPosting] = []
+    pass1_results: list[JobPosting] = []
     for group in exact_groups.values():
         if len(group) == 1:
             pass1_results.append(group[0])
@@ -97,7 +97,7 @@ def deduplicate_jobs(jobs: List[JobPosting]) -> List[JobPosting]:
             merged_attribution = ""
             for j in group:
                 merged_attribution = _merge_attribution(merged_attribution, j.attribution_text)
-            
+
             # Create new job with merged attribution
             merged_job = replace(best, attribution_text=merged_attribution)
             pass1_results.append(merged_job)
@@ -110,14 +110,14 @@ def deduplicate_jobs(jobs: List[JobPosting]) -> List[JobPosting]:
 
     # Prepare descriptions for TF-IDF
     descriptions = [job.description_text or "" for job in pass1_results]
-    
+
     # Filter out empty descriptions for vectorization
     valid_indices = [i for i, desc in enumerate(descriptions) if desc.strip()]
     if len(valid_indices) <= 1:
         return pass1_results
 
     valid_descriptions = [descriptions[i] for i in valid_indices]
-    
+
     # Vectorize
     vectorizer = TfidfVectorizer(stop_words="english")
     try:
@@ -128,12 +128,12 @@ def deduplicate_jobs(jobs: List[JobPosting]) -> List[JobPosting]:
 
     # Compute pairwise cosine similarity
     sim_matrix = cosine_similarity(tfidf_matrix)
-    
+
     # Find near-duplicate groups
     n = len(valid_indices)
     visited = [False] * n
-    final_results: List[JobPosting] = []
-    
+    final_results: list[JobPosting] = []
+
     # Add jobs with empty descriptions (they can't be near-duplicate matched)
     for i, job in enumerate(pass1_results):
         if i not in valid_indices:
@@ -142,30 +142,30 @@ def deduplicate_jobs(jobs: List[JobPosting]) -> List[JobPosting]:
     for i in range(n):
         if visited[i]:
             continue
-        
+
         # Find all jobs similar to this one
         group = [valid_indices[i]]
         visited[i] = True
-        
+
         for j in range(i + 1, n):
             if not visited[j] and sim_matrix[i, j] > 0.90:
                 group.append(valid_indices[j])
                 visited[j] = True
-        
+
         if len(group) == 1:
             final_results.append(pass1_results[group[0]])
         else:
             # Keep the one with the longest description
             best_idx = max(group, key=lambda idx: len(pass1_results[idx].description_text or ""))
             best_job = pass1_results[best_idx]
-            
+
             # Merge attributions
             merged_attribution = ""
             for idx in group:
                 merged_attribution = _merge_attribution(
                     merged_attribution, pass1_results[idx].attribution_text
                 )
-            
+
             merged_job = replace(best_job, attribution_text=merged_attribution)
             final_results.append(merged_job)
 

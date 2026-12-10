@@ -1,0 +1,28 @@
+[project]
+name = "ai-job-application-prioritizer"
+version = "1.0.0"
+description = "Local, deterministic resume-to-job ranking: TF-IDF, SBERT and skill coverage fused into three action tiers."
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["notebooks", ".venv"]
+
+[tool.ruff.lint]
+# pycodestyle (E, W), pyflakes (F), import order (I), pyupgrade (UP),
+# bugbear (B) and annotations (ANN) so new functions stay typed.
+select = ["E", "W", "F", "I", "UP", "B", "ANN"]
+ignore = ["ANN401"]  # Any is allowed where the data really is untyped JSON
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["ANN"]
+"test_pipeline.py" = ["ANN"]
+"frontend/samples.py" = ["E501"]  # resume text must keep its own line breaks
+
+[tool.ruff.lint.isort]
+known-first-party = ["backend", "jobfeed", "experiments", "scripts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -21,7 +21,6 @@ import pytest
 
 from jobfeed.filters import is_early_career, is_probably_english
 
-
 # Each tuple: (title, description, expected_result, description_of_case)
 EARLY_CAREER_TEST_CASES = [
     # Rule 1: early-career keywords in the title are kept
@@ -38,12 +37,10 @@ EARLY_CAREER_TEST_CASES = [
     ("Senior Junior Developer", "Entry level tasks.", True, "junior keyword wins over senior"),
     ("Junior Developer", "5+ years experience preferred.", True, "junior keyword wins over years"),
     ("Graduate Engineering Manager Program", "", True, "graduate keyword wins over manager"),
-
     # Not in either keyword list and no years requirement: kept by default
     ("Apprentice Developer", "Learn on the job.", True, "apprentice kept by default"),
     ("Associate Engineer", "Associate level.", True, "associate kept by default"),
     ("Fresh Grad Engineer", "Recent graduate.", True, "fresh grad kept by default"),
-
     # Rule 2: extreme seniority in the title is dropped
     ("Staff Engineer", "Lead projects.", False, "staff in title"),
     ("Principal Software Engineer", "10+ years experience.", False, "principal in title"),
@@ -53,13 +50,11 @@ EARLY_CAREER_TEST_CASES = [
     ("Head of Engineering", "Head of dept.", False, "head in title"),
     ("VP Engineering", "VP role.", False, "vp in title"),
     ("Chief Technology Officer", "CTO role.", False, "chief in title"),
-
     # Rule 4: Senior, Lead and Architect are no longer dropped by title alone
     ("Senior", "", True, "just senior"),
     ("Senior Software Engineer", "3+ years of experience.", True, "senior with 3+ years kept"),
     ("Lead Developer", "Lead the team.", True, "lead in title kept"),
     ("Software Architect", "Architect role.", True, "architect in title kept"),
-
     # Rule 3: a 4+ year requirement in the description is dropped, whatever the title
     ("Senior Python Developer", "5+ years experience required.", False, "senior with 5+ years"),
     ("Lead Developer", "6+ years building APIs.", False, "lead with 6+ years"),
@@ -70,18 +65,15 @@ EARLY_CAREER_TEST_CASES = [
     ("Developer", "4 years of experience.", False, "4 years without plus"),
     ("Developer", "5 yrs exp.", False, "yrs abbreviation"),
     ("Developer", "3-5 years experience.", False, "range whose upper bound is 4+"),
-
     # Under 4 years is not a drop signal
     ("Developer", "3 years experience.", True, "3 years kept"),
     ("Developer", "3+ years experience.", True, "3+ years kept"),
     ("Developer", "1-2 years experience.", True, "1-2 years kept"),
-
     # Generic titles with no signals are kept (rule 4)
     ("Python Developer", "We use Python and Django.", True, "no signals"),
     ("Software Engineer", "Full stack development.", True, "generic title"),
     ("Data Analyst", "SQL and Python required.", True, "generic title"),
     ("Backend Engineer", "Build APIs with Go.", True, "generic title"),
-
     # Edge cases
     ("Junior", "", True, "just junior"),
     ("Intern", "", True, "just intern"),
@@ -94,7 +86,9 @@ EARLY_CAREER_TEST_CASES = [
 def test_is_early_career(title: str, description: str, expected: bool, case_desc: str) -> None:
     """Test is_early_career with various inputs."""
     result = is_early_career(title, description)
-    assert result == expected, f"Failed for case: {case_desc} (title='{title}', desc='{description[:50]}')"
+    assert result == expected, (
+        f"Failed for case: {case_desc} (title='{title}', desc='{description[:50]}')"
+    )
 
 
 class TestIsEarlyCareerEdgeCases:
@@ -138,34 +132,40 @@ class TestYearsPatternWrittenAndQualified:
     """Senior titles are kept, so the years pattern must catch 5+ years however
     it is written (added 2026-12-08)."""
 
-    @pytest.mark.parametrize("description", [
-        "You have at least five years of experience with Python.",
-        "At least five years in backend development.",
-        "5 or more years of professional experience.",
-        "A minimum of 6 years building distributed systems.",
-        "Minimum of five (5) years of relevant experience.",
-        "Five (5) years of relevant experience required.",
-        "5 (five) years experience in embedded C.",
-        "Ten years of professional experience in finance IT.",
-        "min. seven years in a similar role.",
-        "Eight+ years of hands-on experience.",
-        "Over five years of experience with Kubernetes.",
-    ])
+    @pytest.mark.parametrize(
+        "description",
+        [
+            "You have at least five years of experience with Python.",
+            "At least five years in backend development.",
+            "5 or more years of professional experience.",
+            "A minimum of 6 years building distributed systems.",
+            "Minimum of five (5) years of relevant experience.",
+            "Five (5) years of relevant experience required.",
+            "5 (five) years experience in embedded C.",
+            "Ten years of professional experience in finance IT.",
+            "min. seven years in a similar role.",
+            "Eight+ years of hands-on experience.",
+            "Over five years of experience with Kubernetes.",
+        ],
+    )
     def test_senior_with_long_requirement_is_dropped(self, description: str) -> None:
         assert is_early_career("Senior Software Engineer", description) is False
 
-    @pytest.mark.parametrize("description", [
-        "",
-        "At least three years of experience with Python.",
-        "two years of experience is a plus.",
-        "For ten years we have built tools for hospitals.",
-        "For more than ten years we have shipped software.",
-        "We were founded ten years ago.",
-        "A five year plan for the platform.",
-        "Our founders are five years old at heart.",
-        "Ten-year roadmap. Experience with React is a plus.",
-        "Requires a four year degree in CS.",
-    ])
+    @pytest.mark.parametrize(
+        "description",
+        [
+            "",
+            "At least three years of experience with Python.",
+            "two years of experience is a plus.",
+            "For ten years we have built tools for hospitals.",
+            "For more than ten years we have shipped software.",
+            "We were founded ten years ago.",
+            "A five year plan for the platform.",
+            "Our founders are five years old at heart.",
+            "Ten-year roadmap. Experience with React is a plus.",
+            "Requires a four year degree in CS.",
+        ],
+    )
     def test_senior_without_long_requirement_is_kept(self, description: str) -> None:
         assert is_early_career("Senior Software Engineer", description) is True
 
@@ -194,7 +194,9 @@ class TestIsEarlyCareerWordBoundaries:
         assert is_early_career("Staffing Coordinator", "") is True
 
     def test_international_is_not_intern(self) -> None:
-        assert is_early_career("International Sales Representative", "5+ years experience.") is False
+        assert (
+            is_early_career("International Sales Representative", "5+ years experience.") is False
+        )
 
     def test_four_year_degree_is_not_experience(self) -> None:
         assert is_early_career("Software Engineer", "Requires a 4 year degree in CS.") is True
@@ -249,9 +251,11 @@ _ENGLISH_ASKS_FOR_GERMAN = (
 
 
 class TestIsProbablyEnglish:
-
-    @pytest.mark.parametrize("title,description", [_GERMAN, _FRENCH, _FRENCH_HTML, _SPANISH],
-                             ids=["german", "french", "french-html-curly", "spanish"])
+    @pytest.mark.parametrize(
+        "title,description",
+        [_GERMAN, _FRENCH, _FRENCH_HTML, _SPANISH],
+        ids=["german", "french", "french-html-curly", "spanish"],
+    )
     def test_non_english_postings_rejected(self, title: str, description: str) -> None:
         assert is_probably_english(title, description) is False
 
@@ -266,14 +270,17 @@ class TestIsProbablyEnglish:
         assert is_probably_english(" ".join(_SPANISH)) is False
         assert is_probably_english(" ".join(_ENGLISH)) is True
 
-    @pytest.mark.parametrize("text", [
-        "",
-        "   ",
-        "Python",
-        "Développeur Python",          # too short to judge
-        "Python, SQL, Django, Docker.",
-        "12345 !!!",
-    ])
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "",
+            "   ",
+            "Python",
+            "Développeur Python",  # too short to judge
+            "Python, SQL, Django, Docker.",
+            "12345 !!!",
+        ],
+    )
     def test_short_or_empty_text_returns_true(self, text: str) -> None:
         assert is_probably_english(text) is True
 
@@ -283,4 +290,3 @@ class TestIsProbablyEnglish:
     def test_only_first_400_description_chars_are_judged(self) -> None:
         english_head = _ENGLISH[1] + " " * (400 - len(_ENGLISH[1]))
         assert is_probably_english("Analyst", english_head + _SPANISH[1] * 5) is True
-

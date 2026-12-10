@@ -28,8 +28,6 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
-
 
 DEFAULT_ONTOLOGY_PATH = (
     Path(__file__).resolve().parent.parent.parent / "data" / "skill_ontology.json"
@@ -54,7 +52,7 @@ _ELISION_GUARD = r"(?!['\u2019])"
 # English tokens. Each entry maps the exact alias to (before, after) regexes;
 # a match is rejected if `before` matches the text ending at the match start,
 # or `after` matches the text starting at the match end.
-_CONTEXT_EXCLUSIONS: Dict[str, Tuple[Optional[re.Pattern[str]], Optional[re.Pattern[str]]]] = {
+_CONTEXT_EXCLUSIONS: dict[str, tuple[re.Pattern[str] | None, re.Pattern[str] | None]] = {
     # "Go-to person", "Go-live", "Go-ahead": hyphenated compounds of the verb.
     "Go": (None, re.compile(r"\s*-")),
     # "Grade C", "Class C network", "Type: C", "Vitamin C": a letter label.
@@ -94,8 +92,8 @@ class Skill:
 
     name: str
     category: str
-    aliases: Tuple[str, ...] = ()
-    case_sensitive_aliases: Tuple[str, ...] = ()
+    aliases: tuple[str, ...] = ()
+    case_sensitive_aliases: tuple[str, ...] = ()
 
 
 @dataclass
@@ -106,11 +104,11 @@ class SkillOntology:
         skills: Mapping of canonical name -> Skill.
     """
 
-    skills: Dict[str, Skill] = field(default_factory=dict)
-    _lookup: Dict[str, str] = field(default_factory=dict, repr=False)
+    skills: dict[str, Skill] = field(default_factory=dict)
+    _lookup: dict[str, str] = field(default_factory=dict, repr=False)
 
     @classmethod
-    def from_dict(cls, data: dict) -> "SkillOntology":
+    def from_dict(cls, data: dict) -> SkillOntology:
         """Build an ontology from a parsed JSON dictionary.
 
         Raises:
@@ -142,21 +140,19 @@ class SkillOntology:
                 key = _normalize_key(surface)
                 existing = ontology._lookup.get(key)
                 if existing is not None and existing != name:
-                    raise ValueError(
-                        f"Alias {surface!r} maps to both {existing!r} and {name!r}"
-                    )
+                    raise ValueError(f"Alias {surface!r} maps to both {existing!r} and {name!r}")
                 ontology._lookup[key] = name
 
         return ontology
 
     @classmethod
-    def load(cls, path: Optional[Path | str] = None) -> "SkillOntology":
+    def load(cls, path: Path | str | None = None) -> SkillOntology:
         """Load an ontology JSON file (defaults to data/skill_ontology.json)."""
         path = Path(path) if path is not None else DEFAULT_ONTOLOGY_PATH
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             return cls.from_dict(json.load(f))
 
-    def normalize(self, skill: str) -> Optional[str]:
+    def normalize(self, skill: str) -> str | None:
         """Map a skill name or alias to its canonical name.
 
         This is an exact whole-string lookup (case-insensitive), intended for
@@ -169,7 +165,7 @@ class SkillOntology:
             return None
         return self._lookup.get(_normalize_key(skill))
 
-    def category_of(self, skill: str) -> Optional[str]:
+    def category_of(self, skill: str) -> str | None:
         """Return the category of a skill (name or alias), or None if unknown."""
         canonical = self.normalize(skill)
         return self.skills[canonical].category if canonical else None
@@ -181,19 +177,17 @@ class SkillOntology:
 class SkillExtractor:
     """Extracts canonical skills from text using an ontology and regex matching."""
 
-    def __init__(self, ontology: Optional[SkillOntology] = None) -> None:
+    def __init__(self, ontology: SkillOntology | None = None) -> None:
         self.ontology = ontology if ontology is not None else SkillOntology.load()
-        self._patterns: List[Tuple[re.Pattern[str], str, Optional[str]]] = (
-            self._compile_patterns()
-        )
+        self._patterns: list[tuple[re.Pattern[str], str, str | None]] = self._compile_patterns()
 
-    def _compile_patterns(self) -> List[Tuple[re.Pattern[str], str, Optional[str]]]:
+    def _compile_patterns(self) -> list[tuple[re.Pattern[str], str, str | None]]:
         """Compile one regex per (alias, case-sensitivity) pair.
 
         Each entry is (regex, canonical_name, exclusion_key), where exclusion_key
         names a _CONTEXT_EXCLUSIONS entry for ambiguous case-sensitive aliases.
         """
-        patterns: List[Tuple[re.Pattern[str], str, Optional[str]]] = []
+        patterns: list[tuple[re.Pattern[str], str, str | None]] = []
         for skill in self.ontology.skills.values():
             case_sensitive = set(skill.case_sensitive_aliases)
             surfaces = [(a, True) for a in skill.case_sensitive_aliases]
@@ -211,26 +205,24 @@ class SkillExtractor:
                     right += _ELISION_GUARD
                 regex = re.compile(_LEFT_BOUNDARY + body + right, flags)
                 exclusion = (
-                    surface
-                    if is_case_sensitive and surface in _CONTEXT_EXCLUSIONS
-                    else None
+                    surface if is_case_sensitive and surface in _CONTEXT_EXCLUSIONS else None
                 )
                 patterns.append((regex, skill.name, exclusion))
         return patterns
 
     @staticmethod
-    def _is_excluded(text: str, start: int, end: int, exclusion: Optional[str]) -> bool:
+    def _is_excluded(text: str, start: int, end: int, exclusion: str | None) -> bool:
         """Return True if the surrounding context marks this match as non-skill."""
         if exclusion is None:
             return False
         before, after = _CONTEXT_EXCLUSIONS[exclusion]
-        if before is not None and before.search(text[max(0, start - _CONTEXT_WINDOW):start]):
+        if before is not None and before.search(text[max(0, start - _CONTEXT_WINDOW) : start]):
             return True
         if after is not None and after.match(text, end):
             return True
         return False
 
-    def find_matches(self, text: str) -> List[Tuple[int, int, str]]:
+    def find_matches(self, text: str) -> list[tuple[int, int, str]]:
         """Find non-overlapping skill mentions in text.
 
         Overlaps are resolved by preferring the longest span, then the earliest.
@@ -242,7 +234,7 @@ class SkillExtractor:
         if not text or not text.strip():
             return []
 
-        candidates: List[Tuple[int, int, str]] = []
+        candidates: list[tuple[int, int, str]] = []
         for regex, skill_name, exclusion in self._patterns:
             for m in regex.finditer(text):
                 if self._is_excluded(text, m.start(), m.end(), exclusion):
@@ -252,7 +244,7 @@ class SkillExtractor:
         # Longest first, then earliest, then by name for full determinism.
         candidates.sort(key=lambda c: (-(c[1] - c[0]), c[0], c[2]))
 
-        accepted: List[Tuple[int, int, str]] = []
+        accepted: list[tuple[int, int, str]] = []
         for start, end, name in candidates:
             if all(end <= a_start or start >= a_end for a_start, a_end, _ in accepted):
                 accepted.append((start, end, name))
@@ -260,7 +252,7 @@ class SkillExtractor:
         accepted.sort(key=lambda c: (c[0], c[1]))
         return accepted
 
-    def extract(self, text: str) -> List[str]:
+    def extract(self, text: str) -> list[str]:
         """Extract unique canonical skills, in order of first appearance.
 
         Args:
@@ -269,13 +261,13 @@ class SkillExtractor:
         Returns:
             List of canonical skill names with duplicates removed.
         """
-        seen: Dict[str, None] = {}
+        seen: dict[str, None] = {}
         for _, _, name in self.find_matches(text):
             seen.setdefault(name, None)
         return list(seen)
 
 
-_default_extractor: Optional[SkillExtractor] = None
+_default_extractor: SkillExtractor | None = None
 
 
 def get_default_extractor() -> SkillExtractor:
@@ -286,6 +278,6 @@ def get_default_extractor() -> SkillExtractor:
     return _default_extractor
 
 
-def extract_skills(text: str) -> List[str]:
+def extract_skills(text: str) -> list[str]:
     """Extract unique canonical skills from text using the default ontology."""
     return get_default_extractor().extract(text)

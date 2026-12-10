@@ -3,11 +3,11 @@
 
 import sys
 from pathlib import Path
+
 sys.path.insert(0, str(Path(__file__).parent))
 
 # Test 1: PDF/DOCX parsing
-from backend.parsers.pdf_parser import parse_pdf, PDFParser
-from backend.parsers.docx_parser import parse_docx, DOCXParser
+from backend.parsers.docx_parser import DOCXParser
 
 # Test DOCX parsing (we only have .txt files, but the parser logic should work)
 parser = DOCXParser()
@@ -19,8 +19,13 @@ except Exception as e:
     print(f"ERROR: {e}")
 
 # Test embedding
-from backend.matching.embeddings import embed_text, get_embedding_dimension
-from backend.matching.similarity import compute_cosine_similarity, rank_jobs, format_score
+# Imported here, after sys.path is set up at the top of the script.
+from backend.matching.embeddings import embed_text  # noqa: E402
+from backend.matching.similarity import (  # noqa: E402
+    compute_cosine_similarity,
+    format_score,
+    rank_jobs,
+)
 
 # Test embedding generation
 print("\n=== Testing Embeddings ===")
@@ -41,18 +46,20 @@ jobs = [
     "ML Engineer - PyTorch TensorFlow",
     "Data Analyst - SQL Tableau",
     "Backend Engineer - Node.js Go Docker",
-    "Embedded Engineer - C/C++ microcontrollers"
+    "Embedded Engineer - C/C++ microcontrollers",
 ]
 
 ranked = rank_jobs("Experienced Python developer with Django experience", jobs)
 print(f"✓ Ranked {len(ranked)} jobs:")
 for item in ranked:
-    print(f"  #{item['rank']}: {item['job_title']} — score {format_score(item['semantic_match_score'])}")
+    score = format_score(item["semantic_match_score"])
+    print(f"  #{item['rank']}: {item['job_title']} — score {score}")
 
 # Verify ranking order (first should be highest)
 if len(ranked) >= 2:
-    assert ranked[0]['semantic_match_score'] >= ranked[1]['semantic_match_score'], \
+    assert ranked[0]["semantic_match_score"] >= ranked[1]["semantic_match_score"], (
         "Ranking order incorrect: scores not descending"
+    )
     print("✓ Ranking order verified (descending scores)")
 
 # Test rank_jobs with empty resume raises
@@ -64,9 +71,9 @@ try:
 except ValueError as e:
     print(f"✓ Correctly raises ValueError for empty resume: {e}")
 
-print("\n" + "="*50)
+print("\n" + "=" * 50)
 print("✅ ALL BASELINE PIPELINE TESTS PASSED")
-print("="*50)
+print("=" * 50)
 print("\nSummary of baseline functionality:")
 print("  • Text extraction (PDF/DOCX parsers)")
 print("  • SBERT embedding generation (all-MiniLM-L6-v2)")
