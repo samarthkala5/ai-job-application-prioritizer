@@ -174,3 +174,53 @@ class TestEmbedLongText:
         emb_long = embed_long_text(a)
         norm = np.linalg.norm(emb_long)
         assert abs(norm - 1.0) < 1e-6
+
+
+# ---------------------------------------------------------------------------
+# Shared embedding cache (one process serves every web-app visitor)
+# ---------------------------------------------------------------------------
+class TestEmbeddingCache:
+    """A repeat text is served from the cache, unchanged, without the model."""
+
+    @staticmethod
+    def _module():  # noqa: ANN205
+        import matching.embeddings as emb
+
+        return emb
+
+    def test_hit_skips_the_model_and_returns_the_same_vector(self, monkeypatch) -> None:  # noqa: ANN001
+        emb = self._module()
+        emb.clear_embedding_cache()
+        long_text = " ".join(f"word{i}" for i in range(300))
+        first_short, first_long = embed_text("cached text"), embed_long_text(long_text)
+
+        def _boom(*_a, **_k):  # noqa: ANN002, ANN003, ANN202
+            raise AssertionError("model called on a cache hit")
+
+        monkeypatch.setattr(emb, "_get_model", _boom)
+        assert embed_text("cached text") == first_short
+        assert embed_long_text(long_text) == first_long
+
+    def test_cached_vector_matches_a_fresh_encode(self) -> None:
+        emb = self._module()
+        text = " ".join(f"token{i}" for i in range(200))
+        emb.clear_embedding_cache()
+        fresh = embed_long_text(text)
+        emb.clear_embedding_cache()
+        assert embed_long_text(text) == fresh
+
+    def test_callers_cannot_mutate_the_cache(self) -> None:
+        emb = self._module()
+        emb.clear_embedding_cache()
+        vec = embed_text("mutable")
+        vec[0] = 99.0
+        assert embed_text("mutable")[0] != 99.0
+
+    def test_cache_is_bounded_and_keys_hold_no_text(self, monkeypatch) -> None:  # noqa: ANN001
+        emb = self._module()
+        emb.clear_embedding_cache()
+        monkeypatch.setattr(emb, "CACHE_SIZE", 3)
+        for i in range(5):
+            embed_text(f"resume number {i}")
+        assert emb.embedding_cache_size() == 3
+        assert all(len(k) == 64 and "resume" not in k for k in emb._cache)

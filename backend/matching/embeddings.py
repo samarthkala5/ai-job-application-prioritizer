@@ -8,6 +8,10 @@ IMPORTANT: This module loads the model once and reuses it. Do NOT reload for eve
 
 from __future__ import annotations
 
+import hashlib
+import threading
+from collections import OrderedDict
+
 import numpy as np
 from sentence_transformers import SentenceTransformer
 
@@ -17,6 +21,50 @@ _model: SentenceTransformer | None = None
 
 # Maximum word-pieces (tokens) the model can handle
 MAX_WORDPIECES = 256
+
+# Process-wide cache of single-text and long-text embeddings, shared by every
+# visitor of the web app. Job descriptions are the same for everyone, so after
+# the first ranking only the new resume (and jobs nobody has ranked yet) gets
+# encoded. Keys are SHA-256 digests, so no resume text is kept as a key.
+# Encoding one text (or one text's fixed set of windows) is deterministic, so
+# a cache hit returns exactly what a fresh encode would.
+CACHE_SIZE = 1024
+_cache: OrderedDict[str, tuple[float, ...]] = OrderedDict()
+_cache_lock = threading.Lock()
+
+
+def _cache_key(kind: str, text: str, *params: int) -> str:
+    raw = "\x1f".join([kind, *map(str, params), text])
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _cache_get(key: str) -> list[float] | None:
+    with _cache_lock:
+        hit = _cache.get(key)
+        if hit is None:
+            return None
+        _cache.move_to_end(key)
+        return list(hit)
+
+
+def _cache_put(key: str, vector: list[float]) -> None:
+    with _cache_lock:
+        _cache[key] = tuple(vector)
+        _cache.move_to_end(key)
+        while len(_cache) > CACHE_SIZE:
+            _cache.popitem(last=False)
+
+
+def clear_embedding_cache() -> None:
+    """Empty the shared embedding cache (used by tests)."""
+    with _cache_lock:
+        _cache.clear()
+
+
+def embedding_cache_size() -> int:
+    """Number of vectors currently held in the shared cache."""
+    with _cache_lock:
+        return len(_cache)
 
 
 def _get_model() -> SentenceTransformer:
@@ -48,10 +96,15 @@ def embed_text(text: str) -> list[float]:
     if not text or not text.strip():
         raise ValueError("Input text cannot be empty or whitespace-only")
 
+    key = _cache_key("one", text)
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
     model = _get_model()
     # encode returns a 2D numpy array; squeeze to 1D then convert to list
-    embedding = model.encode([text])[0]
-    return embedding.tolist()
+    embedding = model.encode([text])[0].tolist()
+    _cache_put(key, embedding)
+    return embedding
 
 
 def embed_texts(texts: list[str]) -> list[list[float]]:
@@ -139,6 +192,10 @@ def embed_long_text(text: str, window_words: int = 128, stride_words: int = 64) 
         start += stride_words
 
     # 4. vecs = np.array(embed_texts([" ".join(w) for w in windows]))  # one batch call
+    key = _cache_key("long", text, window_words, stride_words)
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
     window_texts = [" ".join(w) for w in windows]
     vecs = np.array(embed_texts(window_texts))
 
@@ -147,4 +204,6 @@ def embed_long_text(text: str, window_words: int = 128, stride_words: int = 64) 
     norm = np.linalg.norm(mean)
     if norm == 0:
         return [0.0] * get_sentence_embedding_dimension()
-    return (mean / norm).tolist()
+    result = (mean / norm).tolist()
+    _cache_put(key, result)
+    return result

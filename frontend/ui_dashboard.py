@@ -10,6 +10,8 @@ from ui_common import (
     _go,
     _num,
     _restart,
+    _safe_url,
+    agent_skill_url,
     learn_url,
 )
 from ui_tracker import (
@@ -162,6 +164,25 @@ def plan_html(data: dict) -> str:
     return f'<ol class="jp-plan">{items}</ol>'
 
 
+def agent_skill_html(url: str) -> str:
+    """Panel pointing from the free app to the agent skill (weekly runs, tailoring)."""
+    return (
+        '<div class="jp-skill">'
+        '<p class="jp-skill-kicker">For Claude Code, Codex, Cursor and other agents</p>'
+        '<p class="jp-skill-title">Want this every week, without uploading again?</p>'
+        '<ul class="jp-skill-list">'
+        "<li>Each run shows only the new matches and the jobs that moved up a tier.</li>"
+        "<li>Drafts resume bullets for every Tier 1 job, using only lines already in your "
+        "resume.</li>"
+        "<li>Tracks your applications and tells you when a follow-up is due.</li>"
+        "<li>Runs on your own computer. Your resume never leaves it.</li>"
+        "</ul>"
+        f'<a class="jp-skill-btn" href="{_esc(_safe_url(url))}" target="_blank" '
+        'rel="noopener noreferrer">Get the agent skill</a>'
+        "</div>"
+    )
+
+
 def render_dashboard(data: dict) -> None:
     views: list[dict] = data.get("views") or []
     other: list[dict] = data.get("other") or []
@@ -247,6 +268,10 @@ def render_dashboard(data: dict) -> None:
             + _job_rows_html(other, show_fit=True),
             unsafe_allow_html=True,
         )
+
+    skill_url = agent_skill_url()
+    if skill_url and views:
+        st.markdown(agent_skill_html(skill_url), unsafe_allow_html=True)
 
     # Save to tracker
     pool = [

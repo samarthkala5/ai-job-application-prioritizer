@@ -276,3 +276,32 @@ def test_unknown_demo_value_is_ignored():
     at.run()
     assert not at.exception, at.exception
     assert "Your Shortlist" not in _all_markdown(at)
+
+
+def test_agent_skill_panel_hidden_without_a_listing_url(monkeypatch):
+    monkeypatch.delenv("AGENSI_SKILL_URL", raising=False)
+    at = _fresh_app()
+    at.query_params["demo"] = "embedded"
+    at.run()
+    assert not at.exception, at.exception
+    assert "Get the agent skill" not in _all_markdown(at)
+
+
+def test_agent_skill_panel_links_to_the_listing(monkeypatch):
+    monkeypatch.setenv("AGENSI_SKILL_URL", "https://www.agensi.io/skills/job-prioritizer")
+    at = _fresh_app()
+    at.query_params["demo"] = "embedded"
+    at.run()
+    assert not at.exception, at.exception
+    md = _all_markdown(at)
+    assert "Get the agent skill" in md
+    assert 'href="https://www.agensi.io/skills/job-prioritizer"' in md
+
+
+def test_agent_skill_url_rejects_non_https(monkeypatch):
+    from ui_common import agent_skill_url
+
+    monkeypatch.setenv("AGENSI_SKILL_URL", "javascript:alert(1)")
+    assert agent_skill_url() == ""
+    monkeypatch.setenv("AGENSI_SKILL_URL", " https://www.agensi.io/x ")
+    assert agent_skill_url() == "https://www.agensi.io/x"

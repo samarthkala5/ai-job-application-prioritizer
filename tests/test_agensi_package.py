@@ -18,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 PKG = REPO_ROOT / "agensi" / "job-application-prioritizer"
 SCRIPTS = PKG / "scripts"
 NETWORK_MODULES = {"urllib", "http", "socket", "requests", "httpx", "aiohttp", "ftplib"}
-LOCAL_SCRIPTS = ("screen_jobs.py", "rank_jobs.py")
+LOCAL_SCRIPTS = ("screen_jobs.py", "rank_jobs.py", "track_jobs.py", "tailor_brief.py")
 
 
 def _load(name: str):  # noqa: ANN202
@@ -42,7 +42,13 @@ def _imports(path: Path) -> set[str]:
 
 def test_every_script_is_under_20kb() -> None:
     scripts = sorted(SCRIPTS.glob("*.py"))
-    assert [p.name for p in scripts] == ["fetch_jobs.py", "rank_jobs.py", "screen_jobs.py"]
+    assert [p.name for p in scripts] == [
+        "fetch_jobs.py",
+        "rank_jobs.py",
+        "screen_jobs.py",
+        "tailor_brief.py",
+        "track_jobs.py",
+    ]
     for path in scripts:
         assert path.stat().st_size < 20_000, path.name
 
@@ -65,7 +71,7 @@ def test_no_risky_calls_anywhere() -> None:
         for bad in ("subprocess", "os.system", "shell=True", "eval(", "exec(", "base64"):
             assert bad not in source, (path.name, bad)
         assert _imports(path) <= {
-            "__future__", "argparse", "concurrent", "contextlib", "datetime", "html",
+            "__future__", "argparse", "concurrent", "contextlib", "csv", "datetime", "html",
             "json", "numpy", "os", "pathlib", "re", "sentence_transformers", "sklearn",
             "sys", "typing", "urllib", "pymupdf", "docx",
         }, path.name  # fmt: skip

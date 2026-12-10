@@ -704,3 +704,17 @@ a.sk.jp-learn:hover { text-decoration: underline; }
   border: 1px solid #A9CDB8; border-radius: 999px; color: var(--t1-ink);
 }
 .jp-hist-co { display: block; font-size: 0.8rem; opacity: 0.75; }
+
+/* Agent skill panel (dashboard, shown when AGENSI_SKILL_URL is set) */
+.jp-skill { margin: 2rem 0 0.5rem; padding: 1.3rem 1.5rem; border-radius: 14px;
+  background: #F1F6F2; border: 1px solid #CFE2D6; }
+.jp-skill-kicker { margin: 0 0 0.2rem; font-size: 0.75rem; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase; color: #145A41; }
+.jp-skill-title { margin: 0 0 0.6rem; font-family: var(--serif, Georgia, serif);
+  font-size: 1.35rem; color: #18211C; }
+.jp-skill-list { margin: 0 0 1rem; padding-left: 1.1rem; }
+.jp-skill-list li { margin: 0.25rem 0; line-height: 1.4; }
+.jp-skill-btn, .jp-skill-btn:visited { display: inline-block; padding: 0.6rem 1.1rem;
+  border-radius: 10px; background: #145A41; color: #fff !important; font-weight: 700;
+  text-decoration: none !important; }
+.jp-skill-btn:hover { background: #0F4733; }

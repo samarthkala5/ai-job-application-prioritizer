@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import logging
+import os
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote_plus
@@ -83,6 +84,23 @@ def _load_css() -> None:
 
 
 GITHUB_URL = "https://github.com/samarthkala5/ai-job-application-prioritizer"
+
+
+def agent_skill_url() -> str:
+    """Agensi listing of the paid agent skill, from AGENSI_SKILL_URL.
+
+    Read from the environment, then from Streamlit secrets (set it in the
+    Community Cloud app's Secrets tab). Empty or non-https hides the panel, so
+    nobody is sent to a listing that is not live yet.
+    """
+    url = os.environ.get("AGENSI_SKILL_URL", "")
+    if not url:
+        try:
+            url = str(st.secrets.get("AGENSI_SKILL_URL", ""))
+        except Exception:  # no secrets file at all
+            url = ""
+    url = url.strip()
+    return url if url.startswith("https://") else ""
 
 
 FAVICON_SVG = (
