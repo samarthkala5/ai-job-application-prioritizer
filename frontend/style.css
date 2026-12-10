@@ -687,3 +687,20 @@ html { scroll-behavior: smooth; }
 
 /* Streamlit pulls markdown up with a negative bottom margin; give the card fine print room. */
 .st-key-resume_card .stMarkdown p.jp-fine { margin-bottom: 1rem; }
+
+/* Missing-skill learning links (chips and the payoff list) */
+a.jp-learn { text-decoration: none; cursor: pointer; }
+a.jp-tag.jp-learn:hover { background: #FBEFE7; border-color: var(--t3-ink); }
+a.sk.jp-learn { color: inherit; }
+a.sk.jp-learn:hover { text-decoration: underline; }
+
+/* Session history cards */
+.jp-hist-meta { font-size: 0.85rem; margin: 0 0 0.5rem; color: var(--ink-2, #4a4a4a); }
+.jp-hist-top { margin: 0; padding-left: 1.1rem; }
+.jp-hist-top li { margin: 0.3rem 0; line-height: 1.35; }
+.jp-hist-top a { color: inherit; font-weight: 600; }
+.jp-hist-badge {
+  display: inline-block; font-size: 0.72rem; padding: 0.05rem 0.4rem; margin-right: 0.4rem;
+  border: 1px solid #A9CDB8; border-radius: 999px; color: var(--t1-ink);
+}
+.jp-hist-co { display: block; font-size: 0.8rem; opacity: 0.75; }

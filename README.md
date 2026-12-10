@@ -1,131 +1,149 @@
-# AI-Based Job Application Prioritization System
+# AI Job Application Prioritizer
 
-## Project Objective
-This is a final-year engineering project to build an AI decision-support system that helps job seekers decide which jobs are worth applying to by providing:
-- Overall fit score
-- Skill gap analysis
-- Evidence-based matching
-- Application priority ranking
-- Preparation recommendations
-- Outcome tracking and feedback learning
+[![CI](https://github.com/samarthkala5/ai-job-application-prioritizer/actions/workflows/ci.yml/badge.svg)](https://github.com/samarthkala5/ai-job-application-prioritizer/actions/workflows/ci.yml)
+![Python 3.11](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+![SBERT](https://img.shields.io/badge/model-all--MiniLM--L6--v2-555)
+![Ruff](https://img.shields.io/badge/lint-ruff-D7FF64)
+![No API keys](https://img.shields.io/badge/API%20keys-none-145A41)
 
-## Current Status
-**Phase 0 (baseline, in the Streamlit app):**
-1. Text extraction from resume files (PDF/DOCX)
-2. SBERT embedding generation
-3. Cosine similarity calculation
-4. Job ranking by semantic similarity
+**Upload your resume once. Get today's remote jobs ranked into three tiers: apply now, learn one skill first, or leave for later.**
 
-**Phase 1 (backend modules, validated offline, not yet wired into the Streamlit UI):**
-1. Ontology-based skill extraction (100-skill ontology, `backend/matching/skill_extractor.py`)
-2. Matched and missing required skills per resume-job pair (`backend/matching/skill_matcher.py`)
-3. A validation experiment comparing both signals against reference relevance labels (see below)
+It runs on your own machine. There's no account, no API key, and no LLM call anywhere in the ranking. The same resume and the same job feed always give the same ranking, and every rank shows its reasons: skills you have, skills you're missing, and the four numbers behind the score.
 
-**Not implemented yet:**
-- Evidence analysis
-- Fit scoring
-- Application prioritization
-- Preparation recommendations
-- Application tracking
-- Feedback learning
+Built as a B.Tech project at SVNIT Surat (Department of Electronics and Communication Engineering).
 
-## Architecture
+![The shortlist with the "Why this job?" panel open](docs/screenshots/ui_why_panel.png)
+
+---
+
+## What it does
+
+- **Pulls live remote listings** from three public job boards (Arbeitnow, Remotive, Jobicy). They refresh every 15 minutes, and a saved snapshot covers the times the boards are down.
+- **Reads your resume** (PDF, DOCX or pasted text): your title, years of experience, and skills from a 100-skill ontology. You confirm or fix all of it before anything is ranked.
+- **Screens out noise**: senior-only posts, non-English posts, non-technical titles and posts that name fewer than two specific skills.
+- **Ranks and tiers** up to 12 jobs, then shows effort vs. chance for every missing skill (rough weeks to learn it, how often jobs ask for it, and a verdict).
+- **Turns gaps into actions**: every missing skill links to a search for a fast way to learn it, and the dashboard names the one skill that moves the most jobs up a tier.
+- **Keeps a session history** of your last three analyses (top three jobs each), so you can reopen one without uploading again.
+- **Tracks applications** with statuses, follow-up dates and notes, plus CSV export and import.
+
+## How it works
+
+```mermaid
+flowchart LR
+  classDef src fill:#e8f0fe,stroke:#2457C5,color:#18233A
+  classDef cv fill:#fff4d6,stroke:#C98512,color:#18233A
+  classDef core fill:#e6f4ea,stroke:#1E7A4C,color:#18233A
+  classDef out fill:#fde8e4,stroke:#D23F2A,color:#18233A
+
+  J["3 public job boards<br/>Arbeitnow · Remotive · Jobicy"]:::src --> D["TF-IDF dedupe<br/>cosine > 0.90 = same job"]:::src
+  D --> C["33 job lanes<br/>categories.py"]:::src
+  R["Resume<br/>PDF · DOCX · text"]:::cv --> P["Profile<br/>title · years · skills"]:::cv
+  C --> S["Screening<br/>seniority · language · skills ≥ 2"]:::core
+  P --> S
+  S --> E["SBERT meaning<br/>all-MiniLM-L6-v2, chunked"]:::core
+  S --> K["Skill overlap<br/>100-skill ontology"]:::core
+  E --> H["Fused score<br/>0.40 skills + 0.30 meaning<br/>+ 0.20 experience + 0.10 title"]:::core
+  K --> H
+  H --> T["3 tiers + effort vs. chance<br/>+ learning links"]:::out
 ```
-Resume Upload
-    ↓
-Text Extraction (PyMuPDF/python-docx)
-    ↓
-SBERT Embedding (all-MiniLM-L6-v2)
-    ↓
-Cosine Similarity (scikit-learn)
-    ↓
-Ranked Results Display (Streamlit)
-```
+
+1. **Dedupe (TF-IDF).** The same job is often posted on two boards. TF-IDF cosine similarity above 0.90 marks a duplicate, and the extra copy is dropped.
+2. **Meaning (SBERT).** Resume and job description are embedded with `all-MiniLM-L6-v2` (384 dimensions). Long texts are chunked and averaged, then compared by cosine similarity.
+3. **Skills.** Both sides are matched against a 100-skill ontology (with aliases), which gives matched skills, missing skills and an overlap fraction.
+4. **Fusion.** `hybrid_score = 0.40 × skill overlap + 0.30 × meaning + 0.20 × experience fit + 0.10 × title match`. The weights live in one dictionary, `WEIGHTS` in `jobfeed/funnel.py`.
+5. **Tiers.** Tier 1 means skill overlap above 0.70, experience that fits, and at least three named skills. Tier 3 means overlap below 0.40. Everything else is Tier 2.
+
+Non-technical lanes (support, sales, writing and so on) are ranked by meaning and title only, with no tiers, because the skill ontology covers technical skills. The dashboard labels which is which.
+
+Scores rank jobs for one resume. They are not hiring odds.
+
+More detail, with a function-by-function lookup table: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Installation
-1. Clone the repository
-2. Create virtual environment: `python -m venv venv`
-3. Activate environment: `venv\Scripts\activate` (Windows) or `source venv/bin/activate` (Linux/Mac)
-4. Install dependencies: `pip install -r requirements.txt`
-5. Download sample data: Place 3 resumes in `data/resumes/` and 5 job descriptions in `data/jobs/`
-6. Run the application: `streamlit run frontend/app.py`
 
-## How the Baseline Works
-1. User uploads a resume (PDF/DOCX) or pastes text
-2. System extracts text using appropriate parser
-3. Text is encoded into a 384-dimensional vector using all-MiniLM-L6-v2
-4. Job descriptions are similarly encoded
-5. Cosine similarity is computed between resume and each job description
-6. Results are displayed ranked by similarity score (labeled as "Semantic Match Score")
+Python 3.10 or newer. The test suite and CI run on 3.11.
 
-## Technical Details
-- **Embedding Model**: all-MiniLM-L6-v2 (Sentence Transformers)
-- **Embedding Dimension**: 384
-- **Similarity Metric**: Cosine similarity (range: -1 to 1, displayed as 0-1)
-- **Text Extraction**: PyMuPDF for PDF, python-docx for DOCX
-- **UI Framework**: Streamlit
+```bash
+git clone https://github.com/samarthkala5/ai-job-application-prioritizer.git
+cd ai-job-application-prioritizer
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 
-## Limitations of Baseline
-- Semantic similarity alone does not indicate job fit quality
-- The app itself does not use skill matching yet (Phase 1 lives in the backend modules)
-- No experience or project relevance considered
-- No explainability or evidence for scores
-- Scores should not be interpreted as probabilities or percentages of success
-- Intended only as a starting point for comparison with enhanced approaches
+# Optional: CPU-only PyTorch is a much smaller download than the default build
+pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 
-## Validation Results
-`experiments/run_phase1_validation.py` ranks 10 jobs for each of 5 resumes (50 pairs) with two independent signals and compares them to reference relevance labels (0 to 3). Full write-up: [`experiments/results/phase1_validation_analysis.md`](experiments/results/phase1_validation_analysis.md).
+pip install -r requirements.txt
+streamlit run frontend/app.py
+```
 
-| Metric | Semantic similarity | Skill coverage | Random |
-|---|---|---|---|
-| NDCG@3 | 0.87 | 0.97 | 0.40 |
-| Top-1 job has the best label | 4 / 5 | 5 / 5 | - |
-| ROC AUC (label >= 2) | 0.82 | 0.97 | - |
+Open http://localhost:8501. The first ranking downloads the SBERT model once (about 90 MB) and takes around 20 seconds. After that, ranking runs offline.
 
-**Caveat:** the same annotator wrote the required-skill lists and the labels, so coverage's advantage is partly circular. Independent human labels are needed before drawing strong conclusions. This is a small, controlled dataset, not a statistically definitive study.
+**Offline mode:** `PRIORITIZER_FEED=snapshot streamlit run frontend/app.py` ranks against the saved snapshot in `data/live/` and makes no network calls.
 
-## Testing, CI, Docker and experiment tracking
-- **Tests:** `python -m pytest tests -q`
-- **CI:** GitHub Actions runs the tests and builds the Docker image on every push (`.github/workflows/ci.yml`).
-- **Docker:** `docker build -t job-prioritizer .` then `docker run -p 8501:8501 job-prioritizer`
-- **MLflow:** `pip install -r experiments/requirements.txt`, then `python experiments/log_to_mlflow.py` and `mlflow ui` to browse the logged metrics and result files.
+**Demo links:** add `?demo=software`, `?demo=ml`, `?demo=data`, `?demo=frontend` or `?demo=embedded` to the URL to land straight on a ranked dashboard for that sample resume.
 
-## Next Planned Components
-1. Wire skill matching into the Streamlit app
-2. Skill-gap analysis in the UI
-3. Experience and project relevance scoring
-4. Hybrid fit scoring formula
-5. Application priority ranking
-6. Preparation recommendations
-7. Application tracking database
-8. Outcome feedback and personalization
+**Docker:**
 
-## Evaluation Results (Eval-v1)
-*Note: Evaluated on 5 resumes x 10 job descriptions (Author-only labels).*
+```bash
+docker build -t job-prioritizer .
+docker run -p 8501:8501 job-prioritizer
+```
 
-| Metric | Semantic (Chunked) | Coverage (Extracted) | Random Baseline | Target (Min) |
-| :--- | :--- | :--- | :--- | :--- |
-| **NDCG@3** | **0.873** | **0.967** | 0.401 | >= 0.75 |
-| **Top-1 Hit Rate** | **0.80** | **1.00** | N/A | >= 0.60 |
-| **Spearman (vs label)** | **0.699** | **0.882** | N/A | N/A |
+## Evaluation
 
-**Key Finding:** Semantic ranking captured context, while coverage captured exact skill matches. Qualitative analysis revealed that semantic similarity alone gave high scores to roles where candidates lacked core required skills (e.g., matching a Python resume to an Embedded role because of textual similarity, but flagging C/C++ as missing). 
+The evaluation set is 150 labelled (resume, job) pairs: 5 student personas × 30 real jobs from a live snapshot. The 0-3 relevance labels were LLM-assisted, following the rubric in [`docs/eval_protocol.md`](docs/eval_protocol.md). Reproduce with `python experiments/pooled_eval.py`.
 
-## Privacy & Limitations
-- **Privacy:** Text is processed in memory for this session and not stored by this app.
-- **Limitations:** The skill ontology covers ~100 technical skills. Out-of-scope: non-technical roles, non-English text, ATS formatting checks, and resume rewriting. This tool does not make hiring decisions; it ranks jobs for the candidate.
+| System | NDCG@10 | P@12 |
+|---|---|---|
+| TF-IDF baseline | 0.647 | 0.283 |
+| SBERT semantic | 0.740 | 0.334 |
+| Rank fusion (semantic + coverage) | **0.746** | 0.317 |
+| Hybrid score | 0.701 | 0.333 |
+| Hybrid + tiers (what the app shows) | 0.692 | 0.333 |
 
-## Pooled Evaluation (Tier B-Lite, LLM-Assisted Labels, n=150 pairs)
+What the numbers say, failures included:
 
-To ensure the system generalizes beyond a single author-labeled dataset, we evaluated a pooled set of 150 (resume, job) pairs. We used 5 distinct personas (Software, ML, Data, Frontend, Embedded) against a live snapshot of 100 real-world jobs from Arbeitnow and Remotive. Labels (0-3) were generated via an LLM using our documented rubric (LLM-assisted, see `docs/eval_protocol.md`). 
+- Meaning-based matching beats keyword matching by about 0.09 NDCG@10.
+- On NDCG alone, the tiered order the app shows ranks below pure semantic. The trade buys explainability: every job carries matched skills, missing skills and a tier rule you can check.
+- For the Frontend persona, TF-IDF wins (0.811), because frontend posts are keyword-heavy (React, CSS, TypeScript).
+- The labels are LLM-assisted, and the dataset is small. Treat this as a sanity check, not a benchmark.
 
-| System | NDCG@10 (Mean) | Precision@12 (Mean) |
-| :--- | :--- | :--- |
-| **TF-IDF Baseline** | 0.647 | 0.283 |
-| **Pure Semantic** | 0.740 | 0.334 |
-| **Ours (Rank Fusion)** | **0.743** | **0.333** |
+Full per-persona tables: [`results/ranking_validation.md`](results/ranking_validation.md).
 
-**Key Findings:**
-- Semantic embeddings significantly outperform standard keyword matching (TF-IDF) across all technical domains.
-- Rank-Average Fusion (Semantic + Skill Coverage) achieves the highest NDCG@10 overall, while providing explainability (matched/missing skills) that pure semantic matching cannot.
-- *Failure Case:* For the Frontend resume, TF-IDF outperformed Semantic (0.811 vs 0.712). Frontend job descriptions are heavily keyword-driven (React, CSS, TypeScript), which favors exact-match algorithms. This validates the need for the fusion approach to balance exact skill matching with contextual understanding.
+## Project layout
+
+```
+backend/parsers/     PDF and DOCX text extraction
+backend/matching/    SBERT embeddings, cosine similarity, skill ontology matching
+jobfeed/             job-board adapters, dedupe, categories, screening, funnel and tiers
+frontend/            Streamlit app: app.py entry point + ui_* modules, style.css
+experiments/         evaluation scripts and results
+tests/               pytest suite (no network: the feed is patched to the snapshot)
+docs/                architecture guide, evaluation protocol, screenshots
+```
+
+## Development
+
+```bash
+pip install -r requirements-dev.txt
+ruff check . && ruff format --check .
+python -m pytest tests -q
+```
+
+GitHub Actions runs lint, the full test suite and a Docker build on every push.
+
+## Privacy
+
+Your resume is read in memory for your session. It is never written to disk, logged or sent anywhere. The only network calls are the public job-board APIs and the one-time model download from Hugging Face. History and tracker data live in your browser session until you export them.
+
+## Limitations
+
+- The skill ontology covers about 100 technical skills, so non-technical roles get no tiers.
+- English-language listings only.
+- The listings are remote and hybrid jobs from three boards. This is not a complete market.
+- Effort-in-weeks and demand figures are hand-set estimates, not measured data.
+
+## Team
+
+Samarth Kala, Pradnya Pagare and Princy Shekhaliya. Guide: Prof. PK Shah, Department of ECE, SVNIT Surat.
