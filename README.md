@@ -39,8 +39,9 @@ flowchart LR
   J["3 public job boards<br/>Arbeitnow · Remotive · Jobicy"]:::src --> D["TF-IDF dedupe<br/>cosine > 0.90 = same job"]:::src
   D --> C["33 job lanes<br/>categories.py"]:::src
   R["Resume<br/>PDF · DOCX · text"]:::cv --> P["Profile<br/>title · years · skills"]:::cv
-  C --> S["Screening<br/>seniority · language · skills ≥ 2"]:::core
-  P --> S
+  C --> Q["TF-IDF recall<br/>top 100 closest listings"]:::core
+  P --> Q
+  Q --> S["Screening<br/>seniority · language · skills ≥ 2"]:::core
   S --> E["SBERT meaning<br/>all-MiniLM-L6-v2, chunked"]:::core
   S --> K["Skill overlap<br/>100-skill ontology"]:::core
   E --> H["Fused score<br/>0.40 skills + 0.30 meaning<br/>+ 0.20 experience + 0.10 title"]:::core
@@ -48,11 +49,12 @@ flowchart LR
   H --> T["3 tiers + effort vs. chance<br/>+ learning links"]:::out
 ```
 
-1. **Dedupe (TF-IDF).** The same job is often posted on two boards. TF-IDF cosine similarity above 0.90 marks a duplicate, and the extra copy is dropped.
-2. **Meaning (SBERT).** Resume and job description are embedded with `all-MiniLM-L6-v2` (384 dimensions). Long texts are chunked and averaged, then compared by cosine similarity.
-3. **Skills.** Both sides are matched against a 100-skill ontology (with aliases), which gives matched skills, missing skills and an overlap fraction.
-4. **Fusion.** `hybrid_score = 0.40 × skill overlap + 0.30 × meaning + 0.20 × experience fit + 0.10 × title match`. The weights live in one dictionary, `WEIGHTS` in `jobfeed/funnel.py`.
-5. **Tiers.** Tier 1 means skill overlap above 0.70, experience that fits, and at least three named skills. Tier 3 means overlap below 0.40. Everything else is Tier 2.
+1. **Dedupe and recall (TF-IDF).** The same job is often posted on two boards. TF-IDF cosine similarity above 0.90 marks a duplicate, and the extra copy is dropped. A second TF-IDF pass then keeps the 100 listings closest to the resume, so the slower model only reads likely matches.
+2. **Screening.** Senior-only posts, non-English posts, non-technical titles and posts that name fewer than two specific skills are removed.
+3. **Meaning (SBERT).** Resume and job description are embedded with `all-MiniLM-L6-v2` (384 dimensions). Long texts are chunked and averaged, then compared by cosine similarity.
+4. **Skills.** Both sides are matched against a 100-skill ontology (with aliases), which gives matched skills, missing skills and an overlap fraction.
+5. **Fusion.** `hybrid_score = 0.40 × skill overlap + 0.30 × meaning + 0.20 × experience fit + 0.10 × title match`. The weights live in one dictionary, `WEIGHTS` in `jobfeed/funnel.py`.
+6. **Tiers.** Tier 1 means skill overlap above 0.70, experience that fits, and at least three named skills. Tier 3 means overlap below 0.40. Everything else is Tier 2.
 
 Non-technical lanes (support, sales, writing and so on) are ranked by meaning and title only, with no tiers, because the skill ontology covers technical skills. The dashboard labels which is which.
 
@@ -82,6 +84,16 @@ Open http://localhost:8501. The first ranking downloads the SBERT model once (ab
 **Offline mode:** `PRIORITIZER_FEED=snapshot streamlit run frontend/app.py` ranks against the saved snapshot in `data/live/` and makes no network calls.
 
 **Demo links:** add `?demo=software`, `?demo=ml`, `?demo=data`, `?demo=frontend` or `?demo=embedded` to the URL to land straight on a ranked dashboard for that sample resume.
+
+**Command line (for scripts and AI agents):**
+
+```bash
+python scripts/prioritize.py --resume resume.pdf              # readable list
+python scripts/prioritize.py --resume resume.pdf --json       # JSON on stdout
+python scripts/prioritize.py --resume resume.txt --offline    # snapshot, no network
+```
+
+The JSON has the tier, the score and its four parts, matched and missing skills (each with a learning link), effort vs. chance, and the best skill to learn next. Progress messages go to stderr, so stdout stays clean JSON.
 
 **Docker:**
 
