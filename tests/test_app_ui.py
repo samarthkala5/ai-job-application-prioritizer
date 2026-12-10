@@ -278,8 +278,8 @@ def test_unknown_demo_value_is_ignored():
     assert "Your Shortlist" not in _all_markdown(at)
 
 
-def test_agent_skill_panel_hidden_without_a_listing_url(monkeypatch):
-    monkeypatch.delenv("AGENSI_SKILL_URL", raising=False)
+def test_agent_skill_panel_hidden_when_url_set_empty(monkeypatch):
+    monkeypatch.setenv("AGENSI_SKILL_URL", "")
     at = _fresh_app()
     at.query_params["demo"] = "embedded"
     at.run()
@@ -305,3 +305,5 @@ def test_agent_skill_url_rejects_non_https(monkeypatch):
     assert agent_skill_url() == ""
     monkeypatch.setenv("AGENSI_SKILL_URL", " https://www.agensi.io/x ")
     assert agent_skill_url() == "https://www.agensi.io/x"
+    monkeypatch.delenv("AGENSI_SKILL_URL")
+    assert agent_skill_url().startswith("https://www.agensi.io/skills/")

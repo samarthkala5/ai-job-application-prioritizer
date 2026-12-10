@@ -86,19 +86,23 @@ def _load_css() -> None:
 GITHUB_URL = "https://github.com/samarthkala5/ai-job-application-prioritizer"
 
 
-def agent_skill_url() -> str:
-    """Agensi listing of the paid agent skill, from AGENSI_SKILL_URL.
+AGENSI_SKILL_URL = "https://www.agensi.io/skills/job-application-prioritizer-rank-jobs-by-resume"
 
-    Read from the environment, then from Streamlit secrets (set it in the
-    Community Cloud app's Secrets tab). Empty or non-https hides the panel, so
-    nobody is sent to a listing that is not live yet.
+
+def agent_skill_url() -> str:
+    """Agensi listing of the agent skill, linked from the dashboard panel.
+
+    AGENSI_SKILL_URL in the environment or in Streamlit secrets overrides the
+    default; setting it to an empty string hides the panel. Anything that is
+    not https is treated as empty.
     """
-    url = os.environ.get("AGENSI_SKILL_URL", "")
-    if not url:
+    url = os.environ.get("AGENSI_SKILL_URL")
+    if url is None:
         try:
-            url = str(st.secrets.get("AGENSI_SKILL_URL", ""))
+            url = st.secrets.get("AGENSI_SKILL_URL")
         except Exception:  # no secrets file at all
-            url = ""
+            url = None
+    url = AGENSI_SKILL_URL if url is None else str(url)
     url = url.strip()
     return url if url.startswith("https://") else ""
 
