@@ -20,6 +20,7 @@ ignore = ["ANN401"]  # Any is allowed where the data really is untyped JSON
 "tests/**" = ["ANN"]
 "test_pipeline.py" = ["ANN"]
 "frontend/samples.py" = ["E501"]  # resume text must keep its own line breaks
+"agensi/*/scripts/rank_jobs.py" = ["E501"]  # one skill-table row per line
 
 [tool.ruff.lint.isort]
 known-first-party = ["backend", "jobfeed", "experiments", "scripts"]
