@@ -56,20 +56,6 @@ class DOCXParser:
         else:
             raise ValueError(f"Unsupported source type: {type(source)}")
 
-    def extract_text_from_bytes(self, data: bytes) -> str:
-        """Extract text from raw DOCX bytes.
-
-        Args:
-            data: Raw DOCX file content as bytes.
-
-        Returns:
-            Extracted text as a string.
-        """
-        import io
-
-        doc = docx.Document(io.BytesIO(data))
-        return self._extract_from_document(doc)
-
     @staticmethod
     def _extract_from_document(doc: docx.Document) -> str:
         """Extract text from all paragraphs, tables, and headers/footers."""

@@ -58,4 +58,3 @@ Thumbs.db
 htmlcov/
 # MLflow
 mlruns/
-job-matching-research/

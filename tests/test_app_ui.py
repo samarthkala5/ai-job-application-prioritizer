@@ -208,8 +208,6 @@ def test_stats_pipeline_and_tier_bar_helpers():
     }
     stats = app.feed_stats(feed)
     assert stats["count"] == 181 and stats["sources"] == 2 and stats["kind"] == "live jobs"
-    strip = app.stats_strip_html(feed)
-    assert ">181<" in strip and ">2<" in strip and "sources" in strip
 
     pipe = app.pipeline_html({"raw_count": 181, "stage4_count": 46, "final_count": 12}, 181, 12)
     assert ">181<" in pipe and ">46<" in pipe and ">12<" in pipe
@@ -306,4 +304,4 @@ def test_agent_skill_url_rejects_non_https(monkeypatch):
     monkeypatch.setenv("AGENSI_SKILL_URL", " https://www.agensi.io/x ")
     assert agent_skill_url() == "https://www.agensi.io/x"
     monkeypatch.delenv("AGENSI_SKILL_URL")
-    assert agent_skill_url().startswith("https://www.agensi.io/skills/")
+    assert agent_skill_url() == ""  # hidden until the Pro listing is live

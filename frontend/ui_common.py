@@ -86,14 +86,16 @@ def _load_css() -> None:
 GITHUB_URL = "https://github.com/samarthkala5/ai-job-application-prioritizer"
 
 
-AGENSI_SKILL_URL = "https://www.agensi.io/skills/job-application-prioritizer-rank-jobs-by-resume"
+# Empty hides the panel. The old listing page returns 404, and the panel describes
+# the Pro package, so set this once the Pro listing is live.
+AGENSI_SKILL_URL = ""
 
 
 def agent_skill_url() -> str:
     """Agensi listing of the agent skill, linked from the dashboard panel.
 
     AGENSI_SKILL_URL in the environment or in Streamlit secrets overrides the
-    default; setting it to an empty string hides the panel. Anything that is
+    default; an empty string hides the panel. Anything that is
     not https is treated as empty.
     """
     url = os.environ.get("AGENSI_SKILL_URL")

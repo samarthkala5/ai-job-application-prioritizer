@@ -3,9 +3,7 @@ __pycache__
 *.pyc
 venv
 mlruns
-job-matching-research
 presentation
-notebooks
 experiments
 tests
 .venv

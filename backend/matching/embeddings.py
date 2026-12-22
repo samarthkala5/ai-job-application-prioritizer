@@ -77,7 +77,7 @@ def _get_model() -> SentenceTransformer:
     if _model is None:
         print("Loading SBERT model 'all-MiniLM-L6-v2' (first time)...")
         _model = SentenceTransformer("all-MiniLM-L6-v2")
-        print(f"Model loaded. Embedding dimension: {_model.get_sentence_embedding_dimension()}")
+        print(f"Model loaded. Embedding dimension: {_model.get_embedding_dimension()}")
     return _model
 
 
@@ -139,7 +139,7 @@ def get_sentence_embedding_dimension() -> int:
         Integer embedding dimension (384 for all-MiniLM-L6-v2).
     """
     model = _get_model()
-    return model.get_sentence_embedding_dimension()
+    return model.get_embedding_dimension()
 
 
 def count_wordpieces(text: str) -> int:

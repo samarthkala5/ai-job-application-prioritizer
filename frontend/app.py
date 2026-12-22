@@ -38,7 +38,6 @@ from ui_feed import (  # noqa: E402,F401
     apply_preferences,
     feed_stats,
     load_feed,
-    stats_strip_html,
 )
 from ui_history import render_history  # noqa: E402
 from ui_landing import (  # noqa: E402

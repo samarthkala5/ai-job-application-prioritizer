@@ -16,7 +16,6 @@ from streamlit.runtime.uploaded_file_manager import UploadedFile
 from ui_common import (
     SHORTLIST_SIZE,
     SNAPSHOT_PATH,
-    _esc,
     _source_name,
     log,
 )
@@ -147,34 +146,6 @@ def feed_stats(feed: dict) -> dict:
         "when": when,
         "when_label": when_label,
     }
-
-
-def stats_strip_html(feed: dict) -> str:
-    """Big numerals under the headline, e.g. 181 live jobs / 2 sources / 14:02."""
-    s = feed_stats(feed)
-    sources_label = "source" if s["sources"] == 1 else "sources"
-    return (
-        '<div class="jp-stats" aria-label="Job feed status">'
-        f'<div class="jp-stat"><span class="n">{s["count"]}</span><span '
-        f'class="l">{_esc(s["kind"])}</span></div>'
-        f'<div class="jp-stat" title="{_esc(s["source_names"])}"><span class="n '
-        f'plain">{s["sources"]}</span>'
-        f'<span class="l">{sources_label}</span></div>'
-        f'<div class="jp-stat"><span class="n plain">{_esc(s["when"])}</span><span '
-        f'class="l">{_esc(s["when_label"])}</span></div>'
-        "</div>"
-    )
-
-
-@st.cache_data(show_spinner=False, max_entries=32)
-def rank_jobs(resume_text: str, feed_key: str) -> tuple[list[dict], dict]:
-    """Run the funnel once per (resume, feed) pair."""
-    from jobfeed.funnel import run_funnel
-
-    feed = load_feed()
-    jobs = [_job_from_dict(item) for item in feed.get("jobs") or []]
-    results, stats = run_funnel(resume_text, jobs, k=SHORTLIST_SIZE)
-    return list(results or []), dict(stats or {})
 
 
 def _use_sample() -> None:

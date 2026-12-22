@@ -615,7 +615,6 @@ CATEGORIES: tuple[Category, ...] = (
 
 OTHER = Category("other", "Other", "Specialist", False, re.compile(r"(?!x)x"))
 BY_SLUG = {c.slug: c for c in CATEGORIES + (OTHER,)}
-BY_NAME = {c.name: c for c in CATEGORIES + (OTHER,)}
 TECH_SLUGS = frozenset(c.slug for c in CATEGORIES if c.technical)
 
 

@@ -55,18 +55,6 @@ class PDFParser:
         else:
             raise ValueError(f"Unsupported source type: {type(source)}")
 
-    def extract_text_from_bytes(self, data: bytes) -> str:
-        """Extract text from raw PDF bytes.
-
-        Args:
-            data: Raw PDF file content as bytes.
-
-        Returns:
-            Extracted text as a string.
-        """
-        with fitz.open(stream=data, filetype="pdf") as doc:
-            return self._extract_from_document(doc)
-
     @staticmethod
     def _extract_from_document(doc: fitz.Document) -> str:
         """Extract text from all pages of a PyMuPDF document."""
