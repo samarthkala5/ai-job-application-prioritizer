@@ -237,7 +237,7 @@ def _plan(feed: dict) -> dict:
         j
         for j in kept
         if cats.get(str(j.get("id"))) not in TECH_SLUGS
-        and is_probably_english(str(j.get("title") or ""), str(j.get("description") or ""))
+        and is_probably_english(str(j.get("title") or ""), str(j.get("description_text") or ""))
     ]
     return {
         "lanes": lanes,

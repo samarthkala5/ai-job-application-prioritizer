@@ -12,6 +12,7 @@ from ui_common import (
     _num,
     _safe_url,
     _source_name,
+    csv_safe,
     learn_url,
 )
 
@@ -109,26 +110,25 @@ def build_csv(views: list[dict]) -> bytes:
         ]
     )
     for i, v in enumerate(views, 1):
-        writer.writerow(
-            [
-                i,
-                v["title"],
-                v["company"],
-                v["tier"],
-                v["tier_label"],
-                round(v["skill_overlap"] * 100),
-                v["missing_count"],
-                "; ".join(v["matched"]),
-                "; ".join(v["missing"]),
-                _fmt(v["score"], 4),
-                _fmt(v["skill_overlap"], 4),
-                _fmt(v["semantic"], 4),
-                _fmt(v["experience"], 4),
-                _fmt(v["title_match"], 4),
-                v["url"],
-                v["source"],
-            ]
-        )
+        row = [
+            i,
+            v["title"],
+            v["company"],
+            v["tier"],
+            v["tier_label"],
+            round(v["skill_overlap"] * 100),
+            v["missing_count"],
+            "; ".join(v["matched"]),
+            "; ".join(v["missing"]),
+            _fmt(v["score"], 4),
+            _fmt(v["skill_overlap"], 4),
+            _fmt(v["semantic"], 4),
+            _fmt(v["experience"], 4),
+            _fmt(v["title_match"], 4),
+            v["url"],
+            v["source"],
+        ]
+        writer.writerow([csv_safe(cell) for cell in row])
     return out.getvalue().encode("utf-8")
 
 

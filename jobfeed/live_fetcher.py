@@ -18,7 +18,7 @@ Fallback order:
     4. Snapshot missing or unreadable  -> source="empty", jobs=[], warning.
 
 This module does not import streamlit. The UI layer wraps fetch_live_jobs in
-st.cache_data(ttl=900).
+st.cache_data(ttl=6 * 3600).
 """
 
 from __future__ import annotations

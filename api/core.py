@@ -196,13 +196,12 @@ def rank_shortlist(
     in_lanes = [j for j in jobs if cats.get(str(j.get("id"))) in wanted_lanes]
     kept = ui_feed.apply_preferences(in_lanes, job_type, region)
     tech_ids = {str(j.get("id")) for j in kept if cats.get(str(j.get("id"))) in TECH_SLUGS}
-    # Same arguments as ui_wizard._plan, which reads "description" (not
-    # "description_text"), so these listings are screened on their title.
+    # Same arguments as ui_wizard._plan.
     other_ids = {
         str(j.get("id"))
         for j in kept
         if cats.get(str(j.get("id"))) not in TECH_SLUGS
-        and is_probably_english(str(j.get("title") or ""), str(j.get("description") or ""))
+        and is_probably_english(str(j.get("title") or ""), str(j.get("description_text") or ""))
     }
 
     results: list[dict] = []

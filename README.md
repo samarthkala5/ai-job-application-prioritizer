@@ -24,7 +24,7 @@ There are two UIs over one Python core. **Streamlit** is the default and is what
 
 ## What it does
 
-- **Pulls live remote listings** from three public job boards (Arbeitnow, Remotive, Jobicy). The Streamlit app refreshes them every 15 minutes and the React UI's API every 6 hours. A saved snapshot covers the times the boards are down.
+- **Pulls live remote listings** from three public job boards (Arbeitnow, Remotive, Jobicy). Both the Streamlit app and the React UI's API refresh them at most every 6 hours, within Remotive's limit of 4 fetches a day. A saved snapshot covers the times the boards are down.
 - **Reads your resume** (PDF, DOCX or pasted text): your title, years of experience, and skills from a 100-skill ontology. You confirm or fix all of it before anything is ranked.
 - **Screens out noise**: senior-only posts, non-English posts, non-technical titles and posts that name fewer than two specific skills.
 - **Ranks and tiers** up to 12 jobs, then shows effort vs. chance for every missing skill (rough weeks to learn it, how often jobs ask for it, and a verdict).
@@ -272,11 +272,10 @@ Your resume is read in memory. Neither UI writes it to disk or logs it. History 
 ## Limits
 
 - The skill ontology covers about 100 technical skills, so non-technical roles get no tiers.
-- English-language listings only. For non-technical lanes the wizard checks the title only, so some non-English posts get through (18 of 62 such listings in the saved snapshot).
+- English-language listings only. The language filter is a heuristic, so some posts can be misjudged.
 - The listings are remote and hybrid jobs from three boards. This is not a complete market.
 - Effort-in-weeks and demand figures are hand-set estimates, not measured data.
 - The evaluation is small and its labels are LLM-assisted.
-- CSV exports are not protected against spreadsheet formulas in job titles. Titles come from third-party boards.
 - Job data belongs to the boards. Remotive asks for a link and credit and advises at most 4 fetches a day; Arbeitnow asks commercial users to arrange a fee.
 
 ## License

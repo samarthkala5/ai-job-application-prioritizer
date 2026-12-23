@@ -28,7 +28,7 @@ flowchart TB
     A2["Remotive API"]:::ext
     A3["Jobicy API"]:::ext
     S["sources/arbeitnow.py, remotive.py, jobicy.py<br/>fetch() + _strip_html()<br/>one adapter per board, HTML cleaned"]:::jobs
-    F["live_fetcher.py<br/>fetch_live_jobs()<br/>3 boards in parallel, 15-min cache,<br/>offline snapshot if boards are down"]:::jobs
+    F["live_fetcher.py<br/>fetch_live_jobs()<br/>3 boards in parallel, 6-hour cache,<br/>offline snapshot if boards are down"]:::jobs
     D["dedupe.py<br/>deduplicate_jobs()<br/>TF-IDF cosine > 0.90 = same job"]:::jobs
     C["categories.py<br/>categorize()<br/>33 job lanes"]:::jobs
     A1 --> S

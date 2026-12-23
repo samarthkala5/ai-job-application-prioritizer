@@ -12,6 +12,8 @@ from ui_common import (
     TRACK_STATUSES,
     _anchor,
     _section_head,
+    csv_safe,
+    csv_unsafe,
 )
 
 
@@ -128,7 +130,7 @@ def tracker_csv(rows: list[dict]) -> bytes:
                 clean[c] = d.isoformat() if d else ""
             else:
                 clean[c] = "" if v is None else v
-        writer.writerow(clean)
+        writer.writerow({c: csv_safe(v) for c, v in clean.items()})
     return out.getvalue().encode("utf-8")
 
 
@@ -136,7 +138,7 @@ def tracker_from_csv(data: bytes) -> list[dict]:
     reader = csv.DictReader(io.StringIO(data.decode("utf-8-sig", errors="replace")))
     rows = []
     for raw in reader:
-        row = {c: (raw.get(c) or "").strip() for c in TRACK_COLUMNS}
+        row = {c: csv_unsafe((raw.get(c) or "").strip()) for c in TRACK_COLUMNS}
         if not row["Job"]:
             continue
         if row["Status"] not in TRACK_STATUSES:
