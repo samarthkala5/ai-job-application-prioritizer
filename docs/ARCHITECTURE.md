@@ -6,6 +6,10 @@ Line numbers were last checked on 22 December 2026. In VS Code press `Cmd+P` (Ma
 
 ---
 
+This map covers the Streamlit app and the Python core. The optional React UI, its Node layer and the HTTP adapter are described in [`migration/ARCHITECTURE.md`](migration/ARCHITECTURE.md).
+
+---
+
 ## 1. The whole system on one page
 
 Four layers. Jobs come in on the left, the resume comes in on the right, they meet in the matching core, and the student only ever sees the last layer.
@@ -67,12 +71,12 @@ flowchart TB
     E1["pooled_eval.py<br/>150 resume-job pairs, NDCG@10, P@12"]:::ops
     E2["baselines.py<br/>TF-IDF keyword baseline"]:::ops
     E3["log_to_mlflow.py<br/>MLflow run log"]:::ops
-    E4["tests/  570 pytest tests<br/>.github/workflows/ci.yml on every push"]:::ops
+    E4["tests/  603 pytest tests<br/>.github/workflows/ci.yml on every push"]:::ops
   end
   T ~~~ E1
 ```
 
-**What to say:** "The app has four layers. Three job boards feed in, the resume is parsed, and the matching core narrows 250 postings to about 10 and explains each one. Separately, we evaluated the ranking on 150 graded pairs, and 570 tests run on every push."
+**What to say:** "The app has four layers. Three job boards feed in, the resume is parsed, and the matching core narrows 250 postings to about 10 and explains each one. Separately, we evaluated the ranking on 150 graded pairs, and 603 tests run on every push."
 
 ---
 
@@ -210,7 +214,7 @@ The weights live in one dictionary: `WEIGHTS` at `jobfeed/funnel.py:54`.
 | 4 | **Streamlit** | The whole web app | `frontend/app.py`, `frontend/ui_*.py` | A full UI in Python, no separate frontend team. |
 | 5 | **Job board APIs** (Arbeitnow, Remotive, Jobicy) + `urllib` | Live postings | `jobfeed/sources/` | Free, public, no key needed. |
 | 6 | **PyMuPDF, python-docx** | Read PDF and Word resumes | `backend/parsers/` | Fast, pure Python install. |
-| 7 | **pytest + GitHub Actions** | 570 tests on every push | `tests/`, `.github/workflows/ci.yml` | Every bug we found got a test so it can't come back. |
+| 7 | **pytest + GitHub Actions** | 603 tests on every push | `tests/`, `.github/workflows/ci.yml` | Every bug we found got a test so it can't come back. |
 | 8 | **Docker, Streamlit Community Cloud** | Same app on any machine, public demo link | `Dockerfile` | One command to run, and a link the panel can open. |
 | 9 | **MLflow, pandas, NumPy** | Evaluation tables and run logs | `experiments/` | Keeps every evaluation run reproducible. |
 | 10 | **ChatGPT** (offline only) | Graded the 150 test pairs 0 to 3 under a written rubric | `data/labels.csv` | Not used inside the app. We say up front these are LLM labels. |
@@ -241,7 +245,7 @@ ai-job-application-prioritizer/
 │   └── skills_meta.py      effort vs chance for missing skills
 ├── data/                   skill_ontology.json, labels.csv, live/snapshot_latest.json
 ├── experiments/            pooled_eval.py, baselines.py, log_to_mlflow.py
-├── tests/                  27 test files, 570 tests
+├── tests/                  30 test files, 603 tests
 ├── Dockerfile
 └── .github/workflows/ci.yml
 ```
@@ -269,7 +273,7 @@ Same function. An office job that only says "Excel" gave a 100% match. One skill
 Open `backend/matching/skill_extractor.py`. It uses a fixed list of 100 skills with aliases and word-boundary regex. "C++" has its own pattern so it doesn't match "C". The French word "C'est" used to count as the C language; the single-letter guard near the top of that file fixed that. Keywords are one of four parts; meaning (MiniLM) is another.
 
 **"How do you know the ranking is good?"**
-Open `experiments/pooled_eval.py`. 5 personas × 30 jobs = 150 pairs, graded 0 to 3. We report NDCG@10 and P@12 for TF-IDF, embeddings only, fusion, and our hybrid. Embeddings beat keywords, 0.740 vs 0.647. Our hybrid scores 0.692: about 0.05 lower, which buys a reason and a tier on every job.
+Open `experiments/pooled_eval.py`. 5 personas × 30 jobs = 150 pairs, graded 0 to 3. We report NDCG@10 and P@12 for TF-IDF, embeddings only, fusion, and our hybrid. Embeddings scored 0.740 against 0.647 for keywords, but the keyword baseline read only the first 1,000 characters of each post; on full text it scores 0.715 (`experiments/text_length_check.py`). Our hybrid scores 0.692: about 0.05 below embeddings, which buys a reason and a tier on every job.
 
 **"Where did it fail?"**
 Frontend developer persona: hybrid scored 0.438 while TF-IDF scored 0.811. Frontend posts are lists of exact names (React, TypeScript, Next.js), and an averaged embedding blurs them. We show this on slide 19.
@@ -281,7 +285,7 @@ Open `jobfeed/live_fetcher.py:281`. If the fetch fails, it loads `data/live/snap
 No. The file is read in memory (`_read_upload()` in `frontend/ui_feed.py:159`) and nothing is written to disk or a database.
 
 **"How do you test it?"**
-Run `pytest tests` in the project folder: 570 tests. GitHub runs them on every push (`.github/workflows/ci.yml`).
+Run `pytest tests` in the project folder: 603 tests. GitHub runs them on every push (`.github/workflows/ci.yml`).
 
 **"How would someone else run it?"**
 `docker build -t prioritizer . && docker run -p 8501:8501 prioritizer`, or `streamlit run frontend/app.py`.

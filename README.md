@@ -16,13 +16,15 @@ You can also run it on your own machine. There's no account, no API key, and no 
 
 Built as a B.Tech project at SVNIT Surat (Department of Electronics and Communication Engineering).
 
+There are two UIs over one Python core. **Streamlit** is the default and is what the live demo runs. A **React and TypeScript** UI covers the ranking flow and runs locally only.
+
 ![The dashboard: ranked jobs, tier split, skills with the biggest payoff and a plan for the week](docs/screenshots/ui_dashboard.png)
 
 ---
 
 ## What it does
 
-- **Pulls live remote listings** from three public job boards (Arbeitnow, Remotive, Jobicy). They refresh every 15 minutes, and a saved snapshot covers the times the boards are down.
+- **Pulls live remote listings** from three public job boards (Arbeitnow, Remotive, Jobicy). The Streamlit app refreshes them every 15 minutes and the React UI's API every 6 hours. A saved snapshot covers the times the boards are down.
 - **Reads your resume** (PDF, DOCX or pasted text): your title, years of experience, and skills from a 100-skill ontology. You confirm or fix all of it before anything is ranked.
 - **Screens out noise**: senior-only posts, non-English posts, non-technical titles and posts that name fewer than two specific skills.
 - **Ranks and tiers** up to 12 jobs, then shows effort vs. chance for every missing skill (rough weeks to learn it, how often jobs ask for it, and a verdict).
@@ -69,6 +71,35 @@ Scores rank jobs for one resume. They are not hiring odds.
 
 More detail, with a function-by-function lookup table: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
+## Architecture
+
+```mermaid
+flowchart LR
+  user["Browser"]
+  agent["Scripts and AI agents"]
+  subgraph default["UI=streamlit (default, live demo)"]
+    st["frontend/<br/>Streamlit :8501"]
+  end
+  subgraph react["UI=react (local only)"]
+    bff["services/bff<br/>Node + Express :4100<br/>serves frontend-react, checks requests"]
+    api["api/<br/>FastAPI 127.0.0.1:4101"]
+  end
+  core["Python core<br/>jobfeed/ + backend/<br/>screening, scoring, tiers"]
+  cli["scripts/prioritize.py"]
+  feeds["3 job boards or<br/>saved snapshot"]
+
+  user --> st
+  user --> bff
+  bff --> api
+  agent --> cli
+  st --> core
+  api --> core
+  cli --> core
+  core --> feeds
+```
+
+All ranking happens in Python. The API calls the same functions the Streamlit app and the CLI call, and the browser shows results in the order it gets them. Design notes: [`docs/migration/ARCHITECTURE.md`](docs/migration/ARCHITECTURE.md); why there is no desktop or mobile app: [`docs/research/USE_CASE_DECISIONS.md`](docs/research/USE_CASE_DECISIONS.md).
+
 ## Installation
 
 Python 3.11 or newer (the pinned numpy, pandas, PyTorch and Streamlit need it). CI runs on 3.11.
@@ -84,9 +115,24 @@ streamlit run frontend/app.py
 
 Open http://localhost:8501. The first ranking downloads the SBERT model once (about 90 MB) and takes around 20 seconds. After that the model is cached on your machine.
 
-**Offline mode:** `PRIORITIZER_FEED=snapshot streamlit run frontend/app.py` ranks against the saved snapshot in `data/live/` and makes no network calls.
+**Offline mode:** `PRIORITIZER_FEED=snapshot streamlit run frontend/app.py` ranks against the saved snapshot in `data/live/` and calls no job board. The model library still checks huggingface.co when it loads; add `HF_HUB_OFFLINE=1` (after the first download) to stop that. The Streamlit page also loads its fonts from Google Fonts in the browser.
 
 **Demo links:** add `?demo=software`, `?demo=ml`, `?demo=data`, `?demo=frontend` or `?demo=embedded` to the URL to land straight on a ranked dashboard for that sample resume.
+
+### React UI (runs locally only)
+
+Needs Node 22.12 or newer as well as Python.
+
+```bash
+pip install -r requirements-api.txt
+npm ci
+npm run build
+UI=react scripts/linux/run.sh      # http://127.0.0.1:4100
+```
+
+Add `PRIORITIZER_FEED=snapshot HF_HUB_OFFLINE=1` for offline use, or run `make offline UI=react`. It has resume upload and confirmation, the ranked list with a "why" panel, session history, the tracker with CSV export and import, and a banner that says when the listings are a snapshot. It does not have the landing page, FAQ, category explorer or keyword search, which are in the Streamlit app only.
+
+![React UI: offline banner, shortlist summary, skills with the biggest payoff and the first ranked job](docs/screenshots/react_dashboard.png)
 
 **Command line (for scripts and AI agents):**
 
@@ -98,6 +144,32 @@ python scripts/prioritize.py --resume resume.txt --offline    # snapshot, no net
 
 The JSON has the tier, the score and its four parts, matched and missing skills (each with a learning link), effort vs. chance, and the best skill to learn next. Progress messages go to stderr, so stdout stays clean JSON.
 
+A real run on the saved snapshot (first 3 of 8 jobs shown):
+
+```console
+$ HF_HUB_OFFLINE=1 python scripts/prioritize.py --resume data/resumes/resume2_ml_engineer.txt --offline
+Scanned 100 listings, 15 passed screening, 8 shortlisted.
+
+ 1. [Tier 2] Electronics Engineer at Arago  score 0.497
+    have: Machine Learning
+    missing: PCB Design
+    https://www.arbeitnow.fr/jobs/companies/arago/electronics-engineer-paris-312639
+ 2. [Tier 2] Research Engineer, Reinforcement Learning Systems at Mistral.ai  score 0.471
+    have: Machine Learning, PyTorch
+    missing: CI/CD, Distributed Systems, Python
+    https://www.arbeitnow.fr/jobs/companies/mistralai/research-engineer-reinforcement-learning-systems-paris-111601
+ 3. [Tier 3] Research Engineer, Sandboxes at Mistral.ai  score 0.39
+    have: Machine Learning
+    missing: Distributed Systems, Kubernetes, Python, CI/CD
+    https://www.arbeitnow.fr/jobs/companies/mistralai/research-engineer-sandboxes-paris-261028
+...
+Best skill to learn next: Python (https://www.google.com/search?q=Learn+Python+fast)
+
+Scores rank jobs for this resume. They are not hiring odds.
+```
+
+The output also shows the method's limits: the first result is an electronics role matched on one skill.
+
 **Agent skill packages:** `agensi/` holds two self-contained versions for AI agents, packaged for the Agensi marketplace. Neither needs any of the code above.
 
 - `job-application-prioritizer/` (Lite, free): a `SKILL.md` plus three scripts. `fetch_jobs.py` downloads listings and reads no local files, `screen_jobs.py` reads the resume and filters, and `rank_jobs.py` scores and tiers with the local model. Neither of the last two makes a network call. Their output matches `scripts/prioritize.py` exactly; `tests/test_agensi_package.py` checks that.
@@ -106,13 +178,18 @@ The JSON has the tier, the score and its four parts, matched and missing skills 
 **Docker:**
 
 ```bash
-docker build -t job-prioritizer .
+docker build -t job-prioritizer .                          # Streamlit (default)
 docker run -p 8501:8501 job-prioritizer
+
+docker build --target react -t job-prioritizer:react .     # React UI
+docker run -p 127.0.0.1:4100:4100 job-prioritizer:react
 ```
 
-## Evaluation
+## Results
 
-The evaluation set is 150 labelled (resume, job) pairs: 5 student personas × 30 real jobs from a live snapshot. The 0-3 relevance labels were LLM-assisted, following the rubric in [`docs/eval_protocol.md`](docs/eval_protocol.md). Reproduce with `python experiments/pooled_eval.py`.
+**Dataset:** 150 labelled (resume, job) pairs: 5 student personas x 30 real jobs from the saved snapshot. Relevance labels from 0 to 3 were LLM-assisted, following the rubric in [`docs/eval_protocol.md`](docs/eval_protocol.md). There are no human labels.
+
+**Command:** `python experiments/pooled_eval.py`
 
 | System | NDCG@10 | P@12 |
 |---|---|---|
@@ -120,16 +197,32 @@ The evaluation set is 150 labelled (resume, job) pairs: 5 student personas × 30
 | SBERT semantic | 0.740 | 0.334 |
 | Rank fusion (semantic + coverage) | **0.746** | 0.317 |
 | Hybrid score | 0.701 | 0.333 |
-| Hybrid + tiers (what the app shows) | 0.692 | 0.333 |
+| Hybrid + tiers (**what the app shows**) | 0.692 | 0.333 |
+
+0.746 is rank fusion, an experiment. The ranking in the app scores 0.692.
+
+**The baseline reads less text.** In the table above TF-IDF sees only the first 1,000 characters of each post and the other systems see all of it. With the same text for everyone (`python experiments/text_length_check.py`):
+
+| System | NDCG@10, 1,000 characters | NDCG@10, full text |
+|---|---|---|
+| TF-IDF | 0.647 | 0.715 |
+| SBERT semantic | 0.704 | 0.740 |
+| Rank fusion | 0.746 | 0.746 |
+| Hybrid score | 0.738 | 0.701 |
+| Hybrid + tiers | 0.738 | 0.692 |
 
 What the numbers say, failures included:
 
-- Meaning-based matching beats keyword matching by about 0.09 NDCG@10.
-- On NDCG alone, the tiered order the app shows ranks below pure semantic. The trade buys explainability: every job carries matched skills, missing skills and a tier rule you can check.
-- For the Frontend persona, TF-IDF wins (0.811), because frontend posts are keyword-heavy (React, CSS, TypeScript).
-- The labels are LLM-assisted, and the dataset is small. Treat this as a sanity check, not a benchmark.
+- Meaning-based matching scores higher than keyword matching by 0.093 NDCG@10 in the published setup, and by 0.025 when both read the full text.
+- On full text the app's order (0.692) is below both keyword matching (0.715) and pure semantic matching (0.740). What the hybrid buys is explanation: every job carries matched skills, missing skills and a tier rule you can check.
+- For the Frontend persona, TF-IDF wins (0.811 against 0.438 for the app's order), because frontend posts are keyword-heavy (React, CSS, TypeScript).
+- Five personas and LLM labels are too few to rank these systems with confidence. Treat it as a sanity check, not a benchmark.
 
 Full per-persona tables: [`results/ranking_validation.md`](results/ranking_validation.md).
+
+**Tests:** 603 pytest tests (570 before the React migration), 16 BFF tests, 19 React tests and 4 end-to-end tests in a real browser.
+
+**Parity of the two UIs, offline:** the API's report is identical to the CLI's for all 5 sample resumes, its shortlist equals the Streamlit wizard's for 7 cases (`tests/test_api_parity.py`), and the React page shows the same order, tiers, scores and missing counts as Streamlit for 3 samples (`npm run e2e`).
 
 ## Project layout
 
@@ -138,11 +231,15 @@ backend/parsers/     PDF and DOCX text extraction
 backend/matching/    SBERT embeddings, cosine similarity, skill ontology matching
 jobfeed/             job-board adapters, dedupe, categories, screening, funnel and tiers
 frontend/            Streamlit app: app.py entry point + ui_* modules, style.css
-scripts/             prioritize.py command-line ranker
+api/                 FastAPI adapter for the React UI (no ranking code)
+services/bff/        Node + Express server for the React UI
+frontend-react/      React + TypeScript UI, unit and end-to-end tests
+packages/shared-types/  TypeScript shapes of the API responses
+scripts/             prioritize.py command-line ranker, linux/run.sh
 agensi/              standalone agent skills: Lite (3 scripts) and Pro (5 scripts)
 experiments/         evaluation scripts and results
 tests/               pytest suite (no network: the feed is patched to the snapshot)
-docs/                architecture guide, evaluation protocol, screenshots
+docs/                architecture guide, evaluation protocol, research, migration notes
 ```
 
 ## Deployment
@@ -155,25 +252,36 @@ To deploy your own copy: fork the repo, open [share.streamlit.io](https://share.
 
 ```bash
 pip install -r requirements-dev.txt
+npm ci
 ruff check . && ruff format --check .
 python -m pytest tests -q
+npm run typecheck && npm test && npm run build
+npm run e2e                  # needs: npx playwright install chromium
 ```
 
-GitHub Actions runs lint, the full test suite and a Docker build on every push.
+`make lint`, `make test` and `make e2e` run the same steps. GitHub Actions runs them on every push, builds both Docker images, starts them, and compares the CLI with the API inside the React container.
 
 ## Privacy
 
-Your resume is read in memory for your session. The app never writes it to disk or logs it. History and tracker data live in your session until you export them.
+Your resume is read in memory. Neither UI writes it to disk or logs it. History and tracker data last as long as your session (Streamlit) or your browser tab (React), unless you export them. The React UI sends tracker rows to its server to count them and to build the CSV; the server does not store them.
 
-- **Run locally:** the resume never leaves your machine. The only network calls are the public job-board APIs and the one-time model download from Hugging Face.
+- **Run locally:** the resume never leaves your machine. Network calls are the public job-board APIs, the model download and load check at Hugging Face, and Google Fonts for the Streamlit page. None of them carry resume text.
 - **Live demo:** the resume is uploaded to the Streamlit Community Cloud server that runs the app, processed in memory for your session, and not stored by the app. For a sensitive resume, run it locally.
+- **React UI:** the browser sends the resume to the server that runs the UI. The API listens on 127.0.0.1 only and the file name is not sent. There is no login, so do not expose it on a public network.
 
-## Limitations
+## Limits
 
 - The skill ontology covers about 100 technical skills, so non-technical roles get no tiers.
-- English-language listings only.
+- English-language listings only. For non-technical lanes the wizard checks the title only, so some non-English posts get through (18 of 62 such listings in the saved snapshot).
 - The listings are remote and hybrid jobs from three boards. This is not a complete market.
 - Effort-in-weeks and demand figures are hand-set estimates, not measured data.
+- The evaluation is small and its labels are LLM-assisted.
+- CSV exports are not protected against spreadsheet formulas in job titles. Titles come from third-party boards.
+- Job data belongs to the boards. Remotive asks for a link and credit and advises at most 4 fetches a day; Arbeitnow asks commercial users to arrange a fee.
+
+## License
+
+No license file yet, so default copyright applies. See [LICENSE_DECISION_NEEDED.md](LICENSE_DECISION_NEEDED.md).
 
 ## Team
 
