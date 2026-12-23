@@ -256,7 +256,7 @@ npm ci
 ruff check . && ruff format --check .
 python -m pytest tests -q
 npm run typecheck && npm test && npm run build
-npm run e2e                  # needs: npx playwright install chromium
+npm run e2e                  # first: npm exec -w frontend-react -- playwright install chromium
 ```
 
 `make lint`, `make test` and `make e2e` run the same steps. GitHub Actions runs them on every push, builds both Docker images, starts them, and compares the CLI with the API inside the React container.

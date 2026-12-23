@@ -68,7 +68,7 @@ jobs:
         run: python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: npm exec --workspace frontend-react -- playwright install --with-deps chromium
       - run: npm run e2e
 
   docker:
