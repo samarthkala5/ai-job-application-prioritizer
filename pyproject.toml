@@ -22,7 +22,7 @@ ignore = ["ANN401"]  # Any is allowed where the data really is untyped JSON
 "agensi/*/scripts/rank_jobs.py" = ["E501"]  # one skill-table row per line
 
 [tool.ruff.lint.isort]
-known-first-party = ["backend", "jobfeed", "experiments", "scripts"]
+known-first-party = ["api", "backend", "jobfeed", "experiments", "scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

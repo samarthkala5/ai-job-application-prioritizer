@@ -1,0 +1,5 @@
+# Extra dependencies for the HTTP API used by the React UI.
+# Kept out of requirements.txt so the Streamlit deployment is unchanged.
+-r requirements.txt
+fastapi==0.168.4
+uvicorn==0.58.0
