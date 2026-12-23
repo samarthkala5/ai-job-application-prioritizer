@@ -115,10 +115,10 @@ def render_proof() -> None:
         '<section class="jp-proof" aria-label="What is behind the ranking">'
         '<p class="jp-proof-k">Not a black box. What is behind the ranking:</p>'
         '<div class="jp-proof-grid">'
-        "<div><b>+0.09</b><span>NDCG@10 gain of meaning-based matching over keyword matching, "
-        "on 150 labelled resume-job pairs</span></div>"
-        "<div><b>150</b><span>resume-job pairs labelled across 5 student profiles to test the "
-        "ranking</span></div>"
+        "<div><b>4</b><span>ranking methods compared by NDCG@10. Results and limits are "
+        "published in the README</span></div>"
+        "<div><b>150</b><span>resume-job pairs, LLM-labelled across 5 student profiles, used to "
+        "test the ranking</span></div>"
         "<div><b>500+</b><span>automated tests run on every code change</span></div>"
         "<div><b>0</b><span>resumes stored. Your file is read in memory for your session "
         "only</span></div>"

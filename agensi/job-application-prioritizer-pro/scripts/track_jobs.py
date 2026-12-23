@@ -210,12 +210,19 @@ def render_list(rows: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def _csv_safe(value: Any) -> Any:
+    """Titles come from outside job boards. A leading = + - @ would run as a formula."""
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + value
+    return value
+
+
 def export_csv(state: dict[str, Any], path: Path) -> int:
     with path.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=CSV_FIELDS, extrasaction="ignore")
         writer.writeheader()
         for entry in state["applications"].values():
-            writer.writerow({k: entry.get(k) or "" for k in CSV_FIELDS})
+            writer.writerow({k: _csv_safe(entry.get(k) or "") for k in CSV_FIELDS})
     return len(state["applications"])
 
 

@@ -58,3 +58,9 @@ Thumbs.db
 htmlcov/
 # MLflow
 mlruns/
+
+# Node
+node_modules/
+frontend-react/test-results/
+frontend-react/playwright-report/
+*.tsbuildinfo

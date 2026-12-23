@@ -39,6 +39,23 @@ TIER_FALLBACK_LABELS = {
 SOURCE_NAMES = {"arbeitnow": "Arbeitnow", "remotive": "Remotive"}
 
 
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def csv_safe(value: object) -> object:
+    """Titles come from outside job boards. A leading = + - @ would run as a formula."""
+    if isinstance(value, str) and value.startswith(_FORMULA_START):
+        return "'" + value
+    return value
+
+
+def csv_unsafe(value: str) -> str:
+    """Undo csv_safe when a file we wrote is imported again."""
+    if value.startswith("'") and value[1:].startswith(_FORMULA_START):
+        return value[1:]
+    return value
+
+
 def _esc(value: Any) -> str:
     """HTML-escape a value and neutralise '$' so Streamlit never reads it as math."""
     return html.escape(str(value), quote=True).replace("$", "&#36;")

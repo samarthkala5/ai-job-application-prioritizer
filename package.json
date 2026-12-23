@@ -1,0 +1,18 @@
+{
+  "name": "job-prioritizer-web",
+  "private": true,
+  "workspaces": [
+    "packages/shared-types",
+    "services/bff",
+    "frontend-react"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "e2e": "npm run e2e --workspace frontend-react"
+  }
+}

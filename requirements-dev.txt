@@ -1,4 +1,5 @@
 # Tests and linting on top of the runtime pins.
--r requirements.txt
+-r requirements-api.txt
+httpx==0.29.0
 pytest==9.2.0
 ruff==0.17.7

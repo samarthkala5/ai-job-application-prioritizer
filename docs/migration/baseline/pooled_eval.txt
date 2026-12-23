@@ -1,0 +1,69 @@
+$ HF_HUB_OFFLINE=1 python experiments/pooled_eval.py
+Loading SBERT model 'all-MiniLM-L6-v2' (first time)...
+Model loaded. Embedding dimension: 384
+
+================================================================================
+ POOLED EVALUATION RESULTS (LLM-Assisted Labels, n=150 pairs)
+================================================================================
+             Resume  N@10 (TF-IDF)  N@10 (Sem)  N@10 (Fusion)  N@10 (Hybrid)  N@10 (Hybrid+Tier)  P@12 (TF-IDF)  P@12 (Sem)  P@12 (Fusion)  P@12 (Hybrid)  P@12 (Hybrid+Tier)
+ Software Developer          0.689       0.810          0.741          0.714               0.747          0.333       0.500          0.417          0.417               0.417
+ML / Data Scientist          0.480       0.703          0.732          0.811               0.758          0.333       0.417          0.333          0.333               0.333
+       Data Analyst          0.609       0.654          0.620          0.703               0.703          0.250       0.167          0.250          0.333               0.333
+ Frontend Developer          0.811       0.712          0.752          0.438               0.438          0.167       0.167          0.167          0.167               0.167
+   Embedded Systems          0.644       0.823          0.887          0.839               0.816          0.333       0.417          0.417          0.417               0.417
+
+================================================================================
+ MACRO AVERAGES (What goes on your slide)
+================================================================================
+N@10 (TF-IDF)         0.647
+N@10 (Sem)            0.740
+N@10 (Fusion)         0.746
+N@10 (Hybrid)         0.701
+N@10 (Hybrid+Tier)    0.692
+P@12 (TF-IDF)         0.283
+P@12 (Sem)            0.334
+P@12 (Fusion)         0.317
+P@12 (Hybrid)         0.333
+P@12 (Hybrid+Tier)    0.333
+
+WARNING: NDCG@10 below 0.70 for Hybrid+Tier (0.692).
+Suggestion: check the tier rule first (it overrides the score), then the experience and title terms; compare against the Semantic column.
+
+================================================================================
+ TIER DISTRIBUTION (all pooled pairs, no filters)
+================================================================================
+                     Tier 1  Tier 2  Tier 3
+Resume                                     
+Software Developer        0       6      24
+ML / Data Scientist       1       7      22
+Data Analyst              0       6      24
+Frontend Developer        1       2      27
+Embedded Systems          2       7      21
+All                       4      28     118
+
+================================================================================
+ TIER vs LABEL (validity check: mean label should fall from Tier 1 to Tier 3)
+================================================================================
+        label 0  label 1  label 2  label 3    n  mean label
+Tier 1        2        1        0        1    4       1.000
+Tier 2        5        7       11        5   28       1.571
+Tier 3       67       40       11        0  118       0.525
+
+Mean label falls Tier 1 -> Tier 3: NO
+Missed gems (label 3 placed in Tier 3): 0 of 6 label-3 pairs
+
+================================================================================
+ WEIGHT SENSITIVITY (DIAGNOSTIC ONLY, NOT A NEW CONFIGURATION)
+================================================================================
+Weights tuned on the same 150 labels used for evaluation would be overfit.
+funnel.WEIGHTS in use: {'skill_overlap': 0.4, 'semantic': 0.3, 'experience': 0.2, 'title': 0.1}
+     weights (skill/sem/exp/title)  N@10 Hybrid  N@10 Hybrid+Tier  P@12 Hybrid  P@12 Hybrid+Tier
+       current 0.40/0.30/0.20/0.10        0.701             0.692        0.333             0.333
+   skill-heavy 0.50/0.30/0.10/0.10        0.690             0.677        0.333             0.333
+semantic-heavy 0.30/0.50/0.10/0.10        0.739             0.719        0.333             0.333
+      no title 0.40/0.40/0.20/0.00        0.662             0.670        0.317             0.333
+      more exp 0.40/0.30/0.30/0.00        0.678             0.691        0.317             0.333
+skill+sem only 0.50/0.50/0.00/0.00        0.711             0.704        0.367             0.367
+
+Saved to results/pooled_eval_results.csv
+Saved to results/tier_distribution.csv

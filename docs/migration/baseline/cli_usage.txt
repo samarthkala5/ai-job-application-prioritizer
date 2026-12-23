@@ -1,0 +1,37 @@
+$ HF_HUB_OFFLINE=1 python scripts/prioritize.py --resume data/resumes/resume2_ml_engineer.txt --offline
+Scanned 100 listings, 15 passed screening, 8 shortlisted.
+
+ 1. [Tier 2] Electronics Engineer at Arago  score 0.497
+    have: Machine Learning
+    missing: PCB Design
+    https://www.arbeitnow.fr/jobs/companies/arago/electronics-engineer-paris-312639
+ 2. [Tier 2] Research Engineer, Reinforcement Learning Systems at Mistral.ai  score 0.471
+    have: Machine Learning, PyTorch
+    missing: CI/CD, Distributed Systems, Python
+    https://www.arbeitnow.fr/jobs/companies/mistralai/research-engineer-reinforcement-learning-systems-paris-111601
+ 3. [Tier 3] Research Engineer, Sandboxes at Mistral.ai  score 0.39
+    have: Machine Learning
+    missing: Distributed Systems, Kubernetes, Python, CI/CD
+    https://www.arbeitnow.fr/jobs/companies/mistralai/research-engineer-sandboxes-paris-261028
+ 4. [Tier 3] Senior Data Architect - Wealth & Asset Management at capco  score 0.337
+    have: AWS
+    missing: Azure, GCP, Snowflake, ETL
+    https://www.arbeitnow.co.uk/jobs/companies/capco/senior-data-architect-wealth-asset-management-465015
+ 5. [Tier 3] Full-Stack Developer at Fluence International, Inc.  score 0.336
+    have: AWS
+    missing: React, Next.js, LLMs, TypeScript, JavaScript, Docker, Git
+    https://remotive.com/remote-jobs/software-development/full-stack-developer-2091165
+ 6. [Tier 3] Security Engineer (Mid-Level) at Clearscoretechnologylimited  score 0.286
+    have: AWS
+    missing: Kubernetes, CI/CD, LLMs, Python, Go, Node.js
+    https://www.arbeitnow.co.uk/jobs/companies/clearscoretechnologylimited/security-engineer-mid-level-london-176774
+ 7. [Tier 3] HIL Engineer — Huracan Rocket Engine at The Exploration Company  score 0.278
+    missing: Embedded Systems, C, C++, Python, Agile
+    https://www.arbeitnow.fr/jobs/companies/the-exploration-company/hil-engineer-huracan-rocket-engine-bordeaux-61372
+ 8. [Tier 3] Data Analyst at Clearscoretechnologylimited  score 0.264
+    missing: A/B Testing, SQL, Excel, Python, Statistics, Data Visualization
+    https://www.arbeitnow.co.uk/jobs/companies/clearscoretechnologylimited/data-analyst-london-84027
+
+Best skill to learn next: Python (https://www.google.com/search?q=Learn+Python+fast)
+
+Scores rank jobs for this resume. They are not hiring odds.

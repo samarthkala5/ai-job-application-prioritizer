@@ -5,7 +5,7 @@ listings against it with jobfeed.funnel.run_funnel, and show a tiered
 shortlist with a "Why this job?" panel per row.
 
 Jobs always come from the live feed (jobfeed.live_fetcher.fetch_live_jobs),
-cached for 15 minutes. If that module is missing or fails, the app reads
+cached for 6 hours. If that module is missing or fails, the app reads
 data/live/snapshot_latest.json itself. Set PRIORITIZER_FEED=snapshot to skip
 the network entirely (used by tests and for offline demos).
 

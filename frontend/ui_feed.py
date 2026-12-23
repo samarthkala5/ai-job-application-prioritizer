@@ -96,9 +96,13 @@ def _snapshot_feed(reason: str | None = None) -> dict:
     }
 
 
-@st.cache_data(ttl=900, show_spinner=False)
+# Remotive asks for at most 4 fetches a day, so live listings are kept for 6 hours.
+FEED_TTL_SECONDS = 6 * 3600
+
+
+@st.cache_data(ttl=FEED_TTL_SECONDS, show_spinner=False)
 def load_feed() -> dict:
-    """Fetch live jobs (cached 15 min) and return a plain, picklable dict."""
+    """Fetch live jobs (cached 6 hours) and return a plain, picklable dict."""
     if os.environ.get("PRIORITIZER_FEED", "").lower() == "snapshot":
         return _snapshot_feed()
     try:

@@ -1,0 +1,632 @@
+{
+ "Software Developer Resume": {
+  "stats": {
+   "scanned": 100,
+   "passed_screening": 15,
+   "shortlisted": 8,
+   "tier_counts": {
+    "1": 0,
+    "2": 1,
+    "3": 7
+   }
+  },
+  "jobs": [
+   {
+    "rank": 1,
+    "title": "Full-Stack Developer",
+    "company": "Fluence International, Inc.",
+    "tier": 2,
+    "score": 0.657,
+    "parts": {
+     "skill_overlap": 0.625,
+     "semantic": 0.487,
+     "experience": 1.0,
+     "title_match": 0.61
+    }
+   },
+   {
+    "rank": 2,
+    "title": "Research Engineer, Sandboxes",
+    "company": "Mistral.ai",
+    "tier": 3,
+    "score": 0.481,
+    "parts": {
+     "skill_overlap": 0.2,
+     "semantic": 0.489,
+     "experience": 1.0,
+     "title_match": 0.544
+    }
+   },
+   {
+    "rank": 3,
+    "title": "Data Analyst",
+    "company": "Clearscoretechnologylimited",
+    "tier": 3,
+    "score": 0.468,
+    "parts": {
+     "skill_overlap": 0.333,
+     "semantic": 0.294,
+     "experience": 1.0,
+     "title_match": 0.467
+    }
+   },
+   {
+    "rank": 4,
+    "title": "Research Engineer, Reinforcement Learning Systems",
+    "company": "Mistral.ai",
+    "tier": 3,
+    "score": 0.465,
+    "parts": {
+     "skill_overlap": 0.2,
+     "semantic": 0.471,
+     "experience": 1.0,
+     "title_match": 0.437
+    }
+   },
+   {
+    "rank": 5,
+    "title": "HIL Engineer — Huracan Rocket Engine",
+    "company": "The Exploration Company",
+    "tier": 3,
+    "score": 0.409,
+    "parts": {
+     "skill_overlap": 0.2,
+     "semantic": 0.358,
+     "experience": 1.0,
+     "title_match": 0.217
+    }
+   },
+   {
+    "rank": 6,
+    "title": "Security Engineer (Mid-Level)",
+    "company": "Clearscoretechnologylimited",
+    "tier": 3,
+    "score": 0.392,
+    "parts": {
+     "skill_overlap": 0.286,
+     "semantic": 0.087,
+     "experience": 1.0,
+     "title_match": 0.518
+    }
+   },
+   {
+    "rank": 7,
+    "title": "Senior Data Architect - Wealth & Asset Management",
+    "company": "capco",
+    "tier": 3,
+    "score": 0.383,
+    "parts": {
+     "skill_overlap": 0.2,
+     "semantic": 0.268,
+     "experience": 1.0,
+     "title_match": 0.225
+    }
+   },
+   {
+    "rank": 8,
+    "title": "Electronics Engineer",
+    "company": "Arago",
+    "tier": 3,
+    "score": 0.344,
+    "parts": {
+     "skill_overlap": 0.0,
+     "semantic": 0.306,
+     "experience": 1.0,
+     "title_match": 0.525
+    }
+   }
+  ],
+  "best_skills": [
+   "CI/CD",
+   "Machine Learning",
+   "LLMs",
+   "Distributed Systems",
+   "Kubernetes",
+   "Agile"
+  ]
+ },
+ "ML / Data Scientist Resume": {
+  "stats": {
+   "scanned": 100,
+   "passed_screening": 15,
+   "shortlisted": 8,
+   "tier_counts": {
+    "1": 0,
+    "2": 3,
+    "3": 5
+   }
+  },
+  "jobs": [
+   {
+    "rank": 1,
+    "title": "Research Engineer, Reinforcement Learning Systems",
+    "company": "Mistral.ai",
+    "tier": 2,
+    "score": 0.63,
+    "parts": {
+     "skill_overlap": 0.6,
+     "semantic": 0.437,
+     "experience": 1.0,
+     "title_match": 0.586
+    }
+   },
+   {
+    "rank": 2,
+    "title": "Research Engineer, Sandboxes",
+    "company": "Mistral.ai",
+    "tier": 2,
+    "score": 0.62,
+    "parts": {
+     "skill_overlap": 0.6,
+     "semantic": 0.443,
+     "experience": 1.0,
+     "title_match": 0.47
+    }
+   },
+   {
+    "rank": 3,
+    "title": "Electronics Engineer",
+    "company": "Arago",
+    "tier": 2,
+    "score": 0.566,
+    "parts": {
+     "skill_overlap": 0.5,
+     "semantic": 0.358,
+     "experience": 1.0,
+     "title_match": 0.59
+    }
+   },
+   {
+    "rank": 4,
+    "title": "Data Analyst",
+    "company": "Clearscoretechnologylimited",
+    "tier": 3,
+    "score": 0.462,
+    "parts": {
+     "skill_overlap": 0.333,
+     "semantic": 0.245,
+     "experience": 1.0,
+     "title_match": 0.553
+    }
+   },
+   {
+    "rank": 5,
+    "title": "HIL Engineer — Huracan Rocket Engine",
+    "company": "The Exploration Company",
+    "tier": 3,
+    "score": 0.41,
+    "parts": {
+     "skill_overlap": 0.2,
+     "semantic": 0.326,
+     "experience": 1.0,
+     "title_match": 0.322
+    }
+   },
+   {
+    "rank": 6,
+    "title": "Security Engineer (Mid-Level)",
+    "company": "Clearscoretechnologylimited",
+    "tier": 3,
+    "score": 0.398,
+    "parts": {
+     "skill_overlap": 0.286,
+     "semantic": 0.107,
+     "experience": 1.0,
+     "title_match": 0.51
+    }
+   },
+   {
+    "rank": 7,
+    "title": "Full-Stack Developer",
+    "company": "Fluence International, Inc.",
+    "tier": 3,
+    "score": 0.384,
+    "parts": {
+     "skill_overlap": 0.125,
+     "semantic": 0.325,
+     "experience": 1.0,
+     "title_match": 0.37
+    }
+   },
+   {
+    "rank": 8,
+    "title": "Senior Data Architect - Wealth & Asset Management",
+    "company": "capco",
+    "tier": 3,
+    "score": 0.296,
+    "parts": {
+     "skill_overlap": 0.0,
+     "semantic": 0.225,
+     "experience": 1.0,
+     "title_match": 0.29
+    }
+   }
+  ],
+  "best_skills": [
+   "CI/CD",
+   "Distributed Systems",
+   "AWS",
+   "LLMs",
+   "Agile",
+   "Excel"
+  ]
+ },
+ "Data Analyst Resume": {
+  "stats": {
+   "scanned": 100,
+   "passed_screening": 15,
+   "shortlisted": 8,
+   "tier_counts": {
+    "1": 0,
+    "2": 1,
+    "3": 7
+   }
+  },
+  "jobs": [
+   {
+    "rank": 1,
+    "title": "Data Analyst",
+    "company": "Clearscoretechnologylimited",
+    "tier": 2,
+    "score": 0.604,
+    "parts": {
+     "skill_overlap": 0.5,
+     "semantic": 0.346,
+     "experience": 1.0,
+     "title_match": 1.0
+    }
+   },
+   {
+    "rank": 2,
+    "title": "Research Engineer, Reinforcement Learning Systems",
+    "company": "Mistral.ai",
+    "tier": 3,
+    "score": 0.423,
+    "parts": {
+     "skill_overlap": 0.2,
+     "semantic": 0.352,
+     "experience": 1.0,
+     "title_match": 0.376
+    }
+   },
+   {
+    "rank": 3,
+    "title": "Research Engineer, Sandboxes",
+    "company": "Mistral.ai",
+    "tier": 3,
+    "score": 0.416,
+    "parts": {
+     "skill_overlap": 0.2,
+     "semantic": 0.343,
+     "experience": 1.0,
+     "title_match": 0.332
+    }
+   },
+   {
+    "rank": 4,
+    "title": "Full-Stack Developer",
+    "company": "Fluence International, Inc.",
+    "tier": 3,
+    "score": 0.377,
+    "parts": {
+     "skill_overlap": 0.125,
+     "semantic": 0.324,
+     "experience": 1.0,
+     "title_match": 0.296
+    }
+   },
+   {
+    "rank": 5,
+    "title": "HIL Engineer — Huracan Rocket Engine",
+    "company": "The Exploration Company",
+    "tier": 3,
+    "score": 0.375,
+    "parts": {
+     "skill_overlap": 0.2,
+     "semantic": 0.248,
+     "experience": 1.0,
+     "title_match": 0.206
+    }
+   },
+   {
+    "rank": 6,
+    "title": "Security Engineer (Mid-Level)",
+    "company": "Clearscoretechnologylimited",
+    "tier": 3,
+    "score": 0.331,
+    "parts": {
+     "skill_overlap": 0.143,
+     "semantic": 0.126,
+     "experience": 1.0,
+     "title_match": 0.363
+    }
+   },
+   {
+    "rank": 7,
+    "title": "Electronics Engineer",
+    "company": "Arago",
+    "tier": 3,
+    "score": 0.331,
+    "parts": {
+     "skill_overlap": 0.0,
+     "semantic": 0.305,
+     "experience": 1.0,
+     "title_match": 0.394
+    }
+   },
+   {
+    "rank": 8,
+    "title": "Senior Data Architect - Wealth & Asset Management",
+    "company": "capco",
+    "tier": 3,
+    "score": 0.33,
+    "parts": {
+     "skill_overlap": 0.0,
+     "semantic": 0.281,
+     "experience": 1.0,
+     "title_match": 0.458
+    }
+   }
+  ],
+  "best_skills": [
+   "Machine Learning",
+   "CI/CD",
+   "Distributed Systems",
+   "Kubernetes",
+   "Agile",
+   "PyTorch"
+  ]
+ },
+ "Frontend Developer Resume": {
+  "stats": {
+   "scanned": 100,
+   "passed_screening": 15,
+   "shortlisted": 8,
+   "tier_counts": {
+    "1": 0,
+    "2": 1,
+    "3": 7
+   }
+  },
+  "jobs": [
+   {
+    "rank": 1,
+    "title": "Full-Stack Developer",
+    "company": "Fluence International, Inc.",
+    "tier": 2,
+    "score": 0.618,
+    "parts": {
+     "skill_overlap": 0.625,
+     "semantic": 0.395,
+     "experience": 1.0,
+     "title_match": 0.496
+    }
+   },
+   {
+    "rank": 2,
+    "title": "Research Engineer, Reinforcement Learning Systems",
+    "company": "Mistral.ai",
+    "tier": 3,
+    "score": 0.38,
+    "parts": {
+     "skill_overlap": 0.0,
+     "semantic": 0.443,
+     "experience": 1.0,
+     "title_match": 0.475
+    }
+   },
+   {
+    "rank": 3,
+    "title": "Research Engineer, Sandboxes",
+    "company": "Mistral.ai",
+    "tier": 3,
+    "score": 0.367,
+    "parts": {
+     "skill_overlap": 0.0,
+     "semantic": 0.375,
+     "experience": 1.0,
+     "title_match": 0.544
+    }
+   },
+   {
+    "rank": 4,
+    "title": "Electronics Engineer",
+    "company": "Arago",
+    "tier": 3,
+    "score": 0.365,
+    "parts": {
+     "skill_overlap": 0.0,
+     "semantic": 0.341,
+     "experience": 1.0,
+     "title_match": 0.627
+    }
+   },
+   {
+    "rank": 5,
+    "title": "Senior Data Architect - Wealth & Asset Management",
+    "company": "capco",
+    "tier": 3,
+    "score": 0.35,
+    "parts": {
+     "skill_overlap": 0.0,
+     "semantic": 0.394,
+     "experience": 1.0,
+     "title_match": 0.32
+    }
+   },
+   {
+    "rank": 6,
+    "title": "Data Analyst",
+    "company": "Clearscoretechnologylimited",
+    "tier": 3,
+    "score": 0.344,
+    "parts": {
+     "skill_overlap": 0.0,
+     "semantic": 0.368,
+     "experience": 1.0,
+     "title_match": 0.34
+    }
+   },
+   {
+    "rank": 7,
+    "title": "Security Engineer (Mid-Level)",
+    "company": "Clearscoretechnologylimited",
+    "tier": 3,
+    "score": 0.326,
+    "parts": {
+     "skill_overlap": 0.0,
+     "semantic": 0.215,
+     "experience": 1.0,
+     "title_match": 0.619
+    }
+   },
+   {
+    "rank": 8,
+    "title": "HIL Engineer — Huracan Rocket Engine",
+    "company": "The Exploration Company",
+    "tier": 3,
+    "score": 0.321,
+    "parts": {
+     "skill_overlap": 0.0,
+     "semantic": 0.254,
+     "experience": 1.0,
+     "title_match": 0.444
+    }
+   }
+  ],
+  "best_skills": [
+   "AWS",
+   "Machine Learning",
+   "LLMs",
+   "Docker",
+   "PCB Design",
+   "Python"
+  ]
+ },
+ "Embedded Systems Resume": {
+  "stats": {
+   "scanned": 100,
+   "passed_screening": 15,
+   "shortlisted": 8,
+   "tier_counts": {
+    "1": 1,
+    "2": 1,
+    "3": 6
+   }
+  },
+  "jobs": [
+   {
+    "rank": 1,
+    "title": "HIL Engineer — Huracan Rocket Engine",
+    "company": "The Exploration Company",
+    "tier": 1,
+    "score": 0.687,
+    "parts": {
+     "skill_overlap": 0.8,
+     "semantic": 0.467,
+     "experience": 1.0,
+     "title_match": 0.268
+    }
+   },
+   {
+    "rank": 2,
+    "title": "Electronics Engineer",
+    "company": "Arago",
+    "tier": 2,
+    "score": 0.618,
+    "parts": {
+     "skill_overlap": 0.5,
+     "semantic": 0.539,
+     "experience": 1.0,
+     "title_match": 0.562
+    }
+   },
+   {
+    "rank": 3,
+    "title": "Research Engineer, Sandboxes",
+    "company": "Mistral.ai",
+    "tier": 3,
+    "score": 0.467,
+    "parts": {
+     "skill_overlap": 0.2,
+     "semantic": 0.476,
+     "experience": 1.0,
+     "title_match": 0.442
+    }
+   },
+   {
+    "rank": 4,
+    "title": "Research Engineer, Reinforcement Learning Systems",
+    "company": "Mistral.ai",
+    "tier": 3,
+    "score": 0.44,
+    "parts": {
+     "skill_overlap": 0.2,
+     "semantic": 0.402,
+     "experience": 1.0,
+     "title_match": 0.39
+    }
+   },
+   {
+    "rank": 5,
+    "title": "Data Analyst",
+    "company": "Clearscoretechnologylimited",
+    "tier": 3,
+    "score": 0.38,
+    "parts": {
+     "skill_overlap": 0.167,
+     "semantic": 0.272,
+     "experience": 1.0,
+     "title_match": 0.318
+    }
+   },
+   {
+    "rank": 6,
+    "title": "Security Engineer (Mid-Level)",
+    "company": "Clearscoretechnologylimited",
+    "tier": 3,
+    "score": 0.338,
+    "parts": {
+     "skill_overlap": 0.143,
+     "semantic": 0.092,
+     "experience": 1.0,
+     "title_match": 0.537
+    }
+   },
+   {
+    "rank": 7,
+    "title": "Senior Data Architect - Wealth & Asset Management",
+    "company": "capco",
+    "tier": 3,
+    "score": 0.297,
+    "parts": {
+     "skill_overlap": 0.0,
+     "semantic": 0.252,
+     "experience": 1.0,
+     "title_match": 0.213
+    }
+   },
+   {
+    "rank": 8,
+    "title": "Full-Stack Developer",
+    "company": "Fluence International, Inc.",
+    "tier": 3,
+    "score": 0.184,
+    "parts": {
+     "skill_overlap": 0.125,
+     "semantic": 0.334,
+     "experience": 0.0,
+     "title_match": 0.338
+    }
+   }
+  ],
+  "best_skills": [
+   "CI/CD",
+   "Machine Learning",
+   "Distributed Systems",
+   "Kubernetes",
+   "PyTorch",
+   "AWS"
+  ]
+ }
+}
